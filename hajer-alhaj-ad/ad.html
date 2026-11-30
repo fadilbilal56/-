@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>صندل كراون — متجر هاجر الحاج</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Amiri:wght@400;700&family=Tajawal:wght@500;700;800&family=Cinzel:wght@500;700&display=block" rel="stylesheet">
+<style>
+  :root{
+    --gold1:#fff3c4; --gold2:#f2cf72; --gold3:#c99a32; --gold4:#8a6118;
+    --ink:#0a0705;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:1920px;background:var(--ink);overflow:hidden}
+  #stage{position:relative;width:1080px;height:1920px;overflow:hidden;
+    background:radial-gradient(ellipse 90% 60% at 50% 45%, #3a2510 0%, #1a1009 45%, #0a0705 80%);
+    font-family:'Tajawal',sans-serif;color:#f7ead0}
+  .abs{position:absolute}
+  .center{left:0;right:0;text-align:center}
+  .gold{background:linear-gradient(180deg,var(--gold1) 0%,var(--gold2) 35%,var(--gold3) 65%,#f7d98a 85%,var(--gold4) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .ruqaa{font-family:'Aref Ruqaa',serif;font-weight:700}
+  .amiri{font-family:'Amiri',serif;font-weight:700}
+  .glow{filter:drop-shadow(0 0 18px rgba(242,190,90,.45)) drop-shadow(0 6px 10px rgba(0,0,0,.7))}
+  .el{will-change:transform,opacity;opacity:0}
+
+  /* smoke + dust */
+  .smoke{position:absolute;border-radius:50%;filter:blur(70px);mix-blend-mode:screen}
+  .dust{position:absolute;border-radius:50%;background:radial-gradient(circle,#ffe7a3 0%,rgba(255,200,90,.6) 40%,rgba(255,200,90,0) 70%)}
+
+  /* ornamental frame */
+  #frame{position:absolute;inset:38px;pointer-events:none;z-index:5}
+
+  /* photo cards */
+  .card{position:absolute;border-radius:28px;overflow:hidden;
+    box-shadow:0 0 0 3px #d9ad4f,0 0 0 9px rgba(20,12,6,.9),0 0 0 11px rgba(217,173,79,.55),0 40px 80px rgba(0,0,0,.75)}
+  .card img{width:100%;height:100%;object-fit:cover;display:block}
+
+  .prod{position:absolute;left:0;top:0;filter:drop-shadow(0 40px 40px rgba(0,0,0,.65)) drop-shadow(0 0 40px rgba(240,180,80,.25))}
+  .prod img{display:block;width:100%}
+  .reflect{position:absolute;left:0;right:0;top:100%;height:40%;overflow:hidden;opacity:.18;
+    -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 70%)}
+  .reflect img{transform:scaleY(-1);width:100%;display:block}
+
+  .tag{display:inline-block;padding:14px 46px;border-radius:999px;font-family:'Tajawal';font-weight:800;font-size:60px;color:#1a1007;
+    background:linear-gradient(180deg,#fff0bd,#e9c25f 45%,#b9872a);box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.6)}
+  .pill{display:inline-flex;align-items:center;gap:28px;direction:ltr;padding:26px 56px;border-radius:999px;
+    background:linear-gradient(180deg,#fff2c4 0%,#efc965 40%,#b8852a 100%);color:#1b1106;
+    box-shadow:0 0 0 4px rgba(10,7,5,.9),0 0 0 7px #e2b85a,0 30px 60px rgba(0,0,0,.7),inset 0 3px 0 rgba(255,255,255,.7)}
+  .shine{position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);mix-blend-mode:overlay}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="fx"></div>
+
+  <!-- ornamental frame -->
+  <svg id="frame" viewBox="0 0 1004 1844" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#d4a443"/><stop offset="1" stop-color="#8a6118"/>
+      </linearGradient>
+    </defs>
+    <rect id="frameRect" x="4" y="4" width="996" height="1836" rx="34" fill="none" stroke="url(#g)" stroke-width="3"/>
+    <rect x="18" y="18" width="968" height="1808" rx="26" fill="none" stroke="url(#g)" stroke-width="1" opacity=".55"/>
+    <g id="corners" fill="none" stroke="url(#g)" stroke-width="2.5">
+      <path d="M40 150 C40 80 80 40 150 40 M60 120 C70 80 90 65 120 60 M40 150 q30 -20 20 -60"/>
+      <path transform="translate(1004 0) scale(-1 1)" d="M40 150 C40 80 80 40 150 40 M60 120 C70 80 90 65 120 60 M40 150 q30 -20 20 -60"/>
+      <path transform="translate(0 1844) scale(1 -1)" d="M40 150 C40 80 80 40 150 40 M60 120 C70 80 90 65 120 60 M40 150 q30 -20 20 -60"/>
+      <path transform="translate(1004 1844) scale(-1 -1)" d="M40 150 C40 80 80 40 150 40 M60 120 C70 80 90 65 120 60 M40 150 q30 -20 20 -60"/>
+    </g>
+  </svg>
+
+  <!-- ===== Scene 1 : hook ===== -->
+  <div id="s1kick" class="abs center el" style="top:560px;font-size:46px;font-weight:700;letter-spacing:2px;color:#e8c77a">لعشّاق الطيب الأصيل…</div>
+  <div id="s1a" class="abs center el ruqaa gold glow" style="top:690px;font-size:170px;line-height:1.3">ما كل الصندل</div>
+  <div id="s1b" class="abs center el ruqaa gold glow" style="top:930px;font-size:290px;line-height:1.2">صندل</div>
+  <svg id="s1line" class="abs el" style="left:190px;top:1300px" width="700" height="60" viewBox="0 0 700 60">
+    <path id="s1path" d="M10 30 H300 M400 30 H690" stroke="#e2b85a" stroke-width="3" fill="none"/>
+    <path d="M350 8 L372 30 L350 52 L328 30 Z" fill="none" stroke="#e2b85a" stroke-width="3"/>
+    <circle cx="350" cy="30" r="6" fill="#f3d27a"/>
+  </svg>
+
+  <!-- ===== Scene 2 : Crown ===== -->
+  <div id="s2t" class="abs center el amiri" style="top:180px;font-size:78px;color:#f3e2bd">الصندل الأصلي… <span class="gold">له اسم</span></div>
+  <div id="s2card" class="card el" style="left:200px;top:340px;width:680px;height:900px"><img src="assets/crown-bag.jpg" style="object-position:50% 40%"><div class="shine" id="s2shine"></div></div>
+  <div id="s2card2" class="card el" style="left:640px;top:960px;width:330px;height:420px"><img src="assets/crown-powder.jpg"></div>
+  <svg id="s2crown" class="abs el" style="left:440px;top:1290px" width="200" height="130" viewBox="0 0 200 130">
+    <defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c0"/><stop offset=".5" stop-color="#e5b850"/><stop offset="1" stop-color="#9a6c1d"/></linearGradient></defs>
+    <path d="M20 110 L10 30 L60 70 L100 10 L140 70 L190 30 L180 110 Z" fill="url(#cg)" stroke="#5a3d0e" stroke-width="3"/>
+    <rect x="20" y="104" width="160" height="18" rx="5" fill="url(#cg)" stroke="#5a3d0e" stroke-width="3"/>
+    <circle cx="10" cy="30" r="9" fill="url(#cg)"/><circle cx="100" cy="10" r="9" fill="url(#cg)"/><circle cx="190" cy="30" r="9" fill="url(#cg)"/>
+  </svg>
+  <div id="s2name" class="abs center el ruqaa gold glow" style="top:1390px;font-size:230px;line-height:1.15">كراون</div>
+  <div id="s2sub" class="abs center el amiri" style="top:1660px;font-size:84px;color:#f6e6c2">سيّـد الاسم</div>
+
+  <!-- ===== Scene 3 : products ===== -->
+  <div id="s3t" class="abs center el" style="top:170px">
+    <div class="amiri" style="font-size:62px;color:#e9d3a6">من متجر هاجر الحاج</div>
+    <div class="ruqaa gold glow" style="font-size:120px;line-height:1.35">منتجات الصندل الأصلي</div>
+  </div>
+  <div id="p1" class="prod el" style="width:560px"><img src="assets/bakhoor.png"><div class="reflect"><img src="assets/bakhoor.png"></div></div>
+  <div id="p2" class="prod el" style="width:380px"><img src="assets/khamra.png"><div class="reflect"><img src="assets/khamra.png"></div></div>
+  <div id="p3" class="prod el" style="width:356px"><img src="assets/mukhammaria.png"><div class="reflect"><img src="assets/mukhammaria.png"></div></div>
+  <div id="n1" class="abs center el" style="top:1560px"><span class="tag">بخور صندل</span></div>
+  <div id="n2" class="abs center el" style="top:1560px"><span class="tag">خمرة صندل</span></div>
+  <div id="n3" class="abs center el" style="top:1560px"><span class="tag">مخمرية صندل</span></div>
+  <div id="s3cap" class="abs center el amiri" style="top:1580px;font-size:70px;color:#f6e6c2">بخلطة <span class="gold">صندل كراون</span> الأصلي</div>
+
+  <!-- ===== Scene 4 : trust ===== -->
+  <div id="s4bg" class="abs el" style="inset:0"><img src="assets/sandal-jars.jpg" style="width:100%;height:100%;object-fit:cover;filter:blur(6px) brightness(.32) saturate(1.1)"></div>
+  <div id="s4logo" class="abs el" style="left:300px;top:330px;width:480px"><img src="assets/ha-monogram.png" style="width:100%;display:block;filter:drop-shadow(0 0 30px rgba(240,190,80,.5))"><div class="shine" id="s4shine" style="-webkit-mask-image:url(assets/ha-monogram.png);-webkit-mask-size:100% 100%;mix-blend-mode:normal;background:linear-gradient(105deg,transparent 42%,rgba(255,255,240,.95) 50%,transparent 58%)"></div></div>
+  <div id="s4brand" class="abs center el" style="top:720px">
+    <div style="font-family:'Cinzel',serif;font-weight:700;font-size:64px;letter-spacing:6px" class="gold">Hajer Alhaj</div>
+    <div style="font-family:'Cinzel',serif;font-weight:500;font-size:34px;letter-spacing:14px;color:#f3e6cc;margin-top:6px">PERFUME STORE</div>
+  </div>
+  <div id="s4a" class="abs center el amiri" style="top:990px;font-size:82px;line-height:1.5;color:#f6e9cc">لما تطلب من<br><span class="ruqaa gold glow" style="font-size:132px">متجر هاجر الحاج</span></div>
+  <div id="s4b" class="abs center el amiri" style="top:1380px;font-size:78px;line-height:1.45;color:#f6e9cc">تأكّد إنك طلبت<br>من <span class="gold" style="font-size:96px">المكان الصّح</span></div>
+  <svg id="s4check" class="abs el" style="left:470px;top:1650px" width="140" height="140" viewBox="0 0 140 140">
+    <circle cx="70" cy="70" r="62" fill="none" stroke="#e2b85a" stroke-width="6"/>
+    <path id="s4cpath" d="M38 72 L60 94 L104 48" fill="none" stroke="#fff0b8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="100" stroke-dashoffset="100"/>
+  </svg>
+
+  <!-- ===== Scene 5 : CTA ===== -->
+  <div id="s5logo" class="abs el" style="left:400px;top:150px;width:280px"><img src="assets/ha-monogram.png" style="width:100%;display:block"></div>
+  <div id="s5brand" class="abs center el ruqaa gold glow" style="top:380px;font-size:96px">متجر هاجر الحاج</div>
+  <div id="s5line" class="abs center el amiri" style="top:530px;font-size:58px;color:#ead6ad">حيث <span class="gold">صندل كراون</span>… سيّد الاسم</div>
+  <div id="s5order" class="abs center el ruqaa gold glow" style="top:660px;font-size:150px">للطلب</div>
+  <div id="s5pill" class="abs center el" style="top:960px">
+    <div class="pill" style="position:relative">
+      <svg width="86" height="86" viewBox="0 0 24 24"><path fill="#1b1106" d="M20 15.5c-1.25 0-2.45-.2-3.57-.57a1 1 0 0 0-1.02.24l-2.2 2.2a15.05 15.05 0 0 1-6.59-6.59l2.2-2.21a.96.96 0 0 0 .25-1A11.36 11.36 0 0 1 8.5 4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1 17 17 0 0 0 17 17 1 1 0 0 0 1-1v-3.5a1 1 0 0 0-1-1z"/></svg>
+      <span style="font-family:'Tajawal';font-weight:800;font-size:112px;letter-spacing:4px">056 77 62 643</span>
+      <div class="shine" id="s5shine" style="border-radius:999px"></div>
+    </div>
+  </div>
+  <div id="s5wa" class="abs center el" style="top:1175px;font-size:50px;font-weight:700;color:#f0dcae">اتصال • واتساب</div>
+  <div id="s5prods" class="abs el" style="left:0;right:0;top:1250px;height:520px"></div>
+  <div id="s5tag" class="abs center el amiri" style="top:1760px;font-size:52px;color:#e9c77a">ما كل الصندل صندل ✦</div>
+</div>
+
+<script>
+const D = 28;           // seconds
+const $ = id => document.getElementById(id);
+const clamp = (x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const seg = (t,a,b)=>clamp((t-a)/(b-a));
+const eo = x=>1-Math.pow(1-x,3);
+const eio = x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const back = x=>{const c=1.6;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+// in/out envelope : fade in over [a,a+di], out over [b-do,b]
+const env=(t,a,b,di=.5,dout=.5)=>Math.min(eo(seg(t,a,a+di)), 1-eio(seg(t,b-dout,b)));
+function set(id,o,tf='',f=''){const e=$(id);e.style.opacity=o;e.style.transform=tf;e.style.filter=f;}
+
+/* --- seeded particles & smoke --- */
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const fx=$('fx');
+const smokes=[...Array(7)].map((_,i)=>{const d=document.createElement('div');d.className='smoke';
+  const s=420+rnd()*420;Object.assign(d.style,{width:s+'px',height:s+'px',
+  background:`radial-gradient(circle, rgba(${190+rnd()*40|0},${110+rnd()*40|0},45,.26), transparent 65%)`});fx.appendChild(d);
+  return {d,s,x:rnd()*1080,y:400+rnd()*1400,vx:(rnd()-.5)*18,vy:-14-rnd()*20,ph:rnd()*6}});
+const dust=[...Array(80)].map(()=>{const d=document.createElement('div');d.className='dust';const s=4+rnd()*12;
+  d.style.width=d.style.height=s+'px';fx.appendChild(d);
+  return {d,x:rnd()*1080,y:rnd()*1920,vy:-(18+rnd()*55),vx:(rnd()-.5)*20,ph:rnd()*6.28,tw:1+rnd()*2}});
+
+/* products lineup clone for CTA */
+$('s5prods').innerHTML=`
+ <img src="assets/khamra.png" style="position:absolute;left:150px;bottom:0;height:420px;filter:drop-shadow(0 20px 20px #000)">
+ <img src="assets/bakhoor.png" style="position:absolute;left:380px;bottom:0;height:470px;filter:drop-shadow(0 20px 20px #000)">
+ <img src="assets/mukhammaria.png" style="position:absolute;left:720px;bottom:0;height:420px;filter:drop-shadow(0 20px 20px #000)">`;
+
+function render(t){
+  /* ambient */
+  smokes.forEach(p=>{const x=((p.x+p.vx*t)%1400+1400)%1400-160, y=((p.y+p.vy*t)%2300+2300)%2300-200;
+    p.d.style.transform=`translate(${x-p.s/2}px,${y-p.s/2}px) scale(${1+.15*Math.sin(t*.6+p.ph)})`;});
+  dust.forEach(p=>{const x=((p.x+p.vx*t+30*Math.sin(t*.8+p.ph))%1080+1080)%1080, y=((p.y+p.vy*t)%1920+1920)%1920;
+    p.d.style.transform=`translate(${x}px,${y}px)`;p.d.style.opacity=.25+.55*(.5+.5*Math.sin(t*p.tw+p.ph));});
+  const fr=eo(seg(t,0,1.2)); $('frame').style.opacity=fr*.9; $('frame').style.transform=`scale(${1.04-.04*fr})`;
+
+  /* S1 0 – 4.4 */
+  const o1=1-eio(seg(t,3.9,4.5));
+  set('s1kick',env(t,.2,4.5,.6,.6),`translateY(${20*(1-eo(seg(t,.2,.9)))}px)`);
+  set('s1a',Math.min(eo(seg(t,.5,1.2)),o1),`translateY(${40*(1-eo(seg(t,.5,1.3)))}px)`,`blur(${8*(1-eo(seg(t,.5,1.2)))+10*(1-o1)}px)`);
+  const k=seg(t,1.5,2.2);
+  set('s1b',Math.min(eo(k),o1),`scale(${(.55+.45*back(k))*(1+.03*Math.sin(t*3)*seg(t,2.2,2.6))})`,`blur(${12*(1-eo(k))+10*(1-o1)}px) drop-shadow(0 0 ${20+18*Math.sin(t*4)*seg(t,2.2,2.5)}px rgba(255,200,90,.6))`);
+  set('s1line',Math.min(eo(seg(t,2.3,2.8)),o1),`scaleX(${eo(seg(t,2.3,3.1))})`);
+
+  /* S2 4.3 – 9.2 */
+  const o2=1-eio(seg(t,8.6,9.2));
+  set('s2t',Math.min(eo(seg(t,4.4,5)),o2),`translateY(${-30*(1-eo(seg(t,4.4,5.1)))}px)`);
+  const c=seg(t,4.8,5.8);
+  set('s2card',Math.min(eo(c),o2),`translateY(${160*(1-eo(c))}px) rotate(${-4+4*eo(c)}deg) scale(${1.0+.04*seg(t,5.8,9)})`);
+  $('s2shine').style.transform=`translateX(${-120+240*seg(t,5.6,6.6)}%)`;
+  const c2=seg(t,6.9,7.5);
+  set('s2card2',Math.min(eo(c2),o2),`translate(${80*(1-eo(c2))}px,0) rotate(${8-2*back(c2)}deg) scale(${.7+.3*back(c2)})`);
+  const cr=seg(t,5.9,6.4);
+  set('s2crown',Math.min(eo(cr),o2),`translateY(${-60*(1-back(cr))}px) rotate(${-10*(1-eo(cr))}deg)`);
+  const nm=seg(t,6.1,6.8);
+  set('s2name',Math.min(eo(nm),o2),`scale(${.6+.4*back(nm)})`,`blur(${10*(1-eo(nm))}px) drop-shadow(0 0 26px rgba(255,200,90,.55))`);
+  set('s2sub',Math.min(eo(seg(t,7,7.6)),o2),`translateY(${30*(1-eo(seg(t,7,7.7)))}px)`);
+
+  /* S3 9.2 – 17.6 */
+  const o3=1-eio(seg(t,17,17.6));
+  set('s3t',Math.min(eo(seg(t,9.3,9.9)),o3),`translateY(${-40*(1-eo(seg(t,9.3,10)))}px)`);
+  // solo spots: [in, out]
+  const spots=[[9.6,11.7],[11.5,13.6],[13.4,15.5]];
+  const lineupIn=seg(t,15.3,16.2), L=eio(lineupIn);
+  const ids=['p1','p2','p3'], W=[560,380,356], H=[840,877,866];
+  // lineup targets (center x, bottom y, scale)
+  const lin=[[540,1480,.72],[215,1480,.72],[865,1480,.72]];
+  ids.forEach((id,i)=>{
+    const [a,b]=spots[i], dir=i%2?-1:1;
+    const inn=eo(seg(t,a,a+.7)), out=i<2?eio(seg(t,b-.4,b)):0;
+    let x,y,s,op,rot=0;
+    if(t<15.3){
+      x=540+(1-inn)*dir*520-out*dir*520; y=1440; s=1+.04*seg(t,a,b);
+      op=Math.min(inn,1-out); rot=(1-inn)*dir*8;
+    } else if(i===2){
+      x=540+(lin[2][0]-540)*L; y=1440+(lin[2][1]-1440)*L; s=1.04+(lin[2][2]-1.04)*L; op=1;
+    } else {
+      x=lin[i][0]; y=lin[i][1]+(1-L)*260; s=lin[i][2]; op=L;
+    }
+    const e=$(id); e.style.opacity=Math.min(op,o3); e.style.transformOrigin='50% 100%';
+    e.style.transform=`translate(${x-W[i]/2}px,${y-H[i]}px) scale(${s}) rotate(${rot}deg)`;
+  });
+  [['n1',9.9,11.6],['n2',11.8,13.5],['n3',13.7,15.3]].forEach(([id,a,b])=>{
+    const k=seg(t,a,a+.5); set(id,Math.min(eo(k),1-eio(seg(t,b-.3,b))),`scale(${.6+.4*back(k)})`);});
+  set('s3cap',Math.min(eo(seg(t,16,16.6)),o3),`translateY(${30*(1-eo(seg(t,16,16.7)))}px)`);
+
+  /* S4 17.5 – 22.4 */
+  const o4=1-eio(seg(t,21.9,22.5));
+  set('s4bg',Math.min(eo(seg(t,17.4,18.2)),o4),`scale(${1.12-.08*seg(t,17.4,22.5)})`);
+  const lg=seg(t,17.6,18.5);
+  set('s4logo',Math.min(eo(lg),o4),`scale(${.7+.3*back(lg)})`,`blur(${10*(1-eo(lg))}px)`);
+  $('s4shine').style.transform=`translateX(${-130+260*seg(t,18.4,19.3)}%)`;
+  set('s4brand',Math.min(eo(seg(t,18.2,18.8)),o4),`translateY(${20*(1-eo(seg(t,18.2,18.9)))}px)`, '');
+  set('s4a',Math.min(eo(seg(t,18.7,19.3)),o4),`translateY(${40*(1-eo(seg(t,18.7,19.4)))}px)`);
+  set('s4b',Math.min(eo(seg(t,19.8,20.4)),o4),`translateY(${40*(1-eo(seg(t,19.8,20.5)))}px)`);
+  const ck=seg(t,20.5,20.9);
+  set('s4check',Math.min(eo(ck),o4),`scale(${.5+.5*back(ck)})`);
+  $('s4cpath').setAttribute('stroke-dashoffset',100*(1-eo(seg(t,20.7,21.2))));
+
+  /* S5 22.4 – 28 */
+  const f=t=>eo(seg(t,0,1));
+  set('s5logo',eo(seg(t,22.5,23.1)),`translateY(${-30*(1-eo(seg(t,22.5,23.2)))}px)`);
+  set('s5brand',eo(seg(t,22.7,23.3)),`translateY(${20*(1-eo(seg(t,22.7,23.4)))}px)`);
+  set('s5line',eo(seg(t,23,23.6)));
+  const od=seg(t,23.4,24);
+  set('s5order',eo(od),`scale(${.6+.4*back(od)})`);
+  const pl=seg(t,23.8,24.5), pulse=t>24.6?1+.035*Math.sin((t-24.6)*5.2):1;
+  set('s5pill',eo(pl),`scale(${(.5+.5*back(pl))*pulse})`);
+  $('s5shine').style.transform=`translateX(${-120+240*(((t-24.4)/1.8)%1.4)}%)`;
+  set('s5wa',eo(seg(t,24.6,25.1)));
+  const pr=seg(t,24.8,25.6);
+  set('s5prods',eo(pr),`translateY(${120*(1-eo(pr))}px)`);
+  set('s5tag',eo(seg(t,25.4,26)));
+  // final fade
+  $('stage').style.filter = t>27.5?`brightness(${1-seg(t,27.5,28)*.0})`:'';
+}
+window.render=render; window.DURATION=D;
+if(!location.search.includes('capture')){
+  const q=new URLSearchParams(location.search); const fixed=q.get('t');
+  if(fixed!==null){render(+fixed)} else {
+    let t0=null; const loop=ts=>{if(t0===null)t0=ts; render(((ts-t0)/1000)%D); requestAnimationFrame(loop)};
+    document.fonts.ready.then(()=>requestAnimationFrame(loop));
+  }
+}
+</script>
+</body>
+</html>
