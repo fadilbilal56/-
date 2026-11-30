@@ -1,6 +1,6 @@
 # Ambient oriental-style pad + chimes + soft drum hits, synced to the ad timeline (28 s)
 import numpy as np, wave
-SR=44100; D=28; t=np.arange(int(SR*D))/SR
+SR=44100; D=29.5; t=np.arange(int(SR*D))/SR
 def env(a,r,start,dur=None):
     x=t-start; e=np.where(x<0,0,np.minimum(1,x/a))*np.exp(-np.clip(x,0,None)/r); return e
 out=np.zeros_like(t)

@@ -21,6 +21,6 @@ const out = path.join(__dirname, preview ? 'preview' : '.frames');
   }
   await browser.close();
   if (preview) return;
-  execSync(`ffmpeg -y -framerate ${FPS} -i "${out}/f%05d.jpg" -i "${__dirname}/music.wav" -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart "${__dirname}/hajer-alhaj-sandal-ad.mp4"`, { stdio: 'inherit' });
+  execSync(`ffmpeg -y -framerate ${FPS} -i "${out}/f%05d.jpg" -i "${__dirname}/${process.env.AUDIO || "music.wav"}" -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart "${__dirname}/hajer-alhaj-sandal-ad.mp4"`, { stdio: 'inherit' });
   fs.rmSync(out, { recursive: true, force: true });
 })();
