@@ -1,0 +1,56 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Cairo;src:url(Cairo.ttf)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1350px;font-family:Cairo;background:#0f1a2b;overflow:hidden;color:#fff;position:relative}
+.bg{position:absolute;inset:0;background:radial-gradient(circle at 30% 42%,#24405f 0,#13233a 45%,#0b1422 100%)}
+.ring{position:absolute;left:90px;top:300px;width:620px;height:620px;border-radius:50%;border:2px dashed rgba(230,184,92,.35)}
+.top{position:absolute;top:50px;right:60px;left:60px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:40px;font-weight:900;letter-spacing:1px}
+.brand span{color:#e6b85c}
+.tag{background:#e6b85c;color:#0f1a2b;font-weight:800;font-size:26px;padding:8px 26px;border-radius:40px}
+h1{position:absolute;top:150px;right:60px;font-size:96px;font-weight:900;line-height:1.1}
+h1 small{display:block;font-size:44px;font-weight:600;color:#cfd8e3;margin-top:8px}
+.shirts{position:absolute;left:60px;top:360px;width:640px;height:560px}
+.badge{position:absolute;right:70px;top:420px;width:300px;height:300px;border-radius:50%;background:linear-gradient(145deg,#f3cf7f,#c9952f);color:#0f1a2b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.45);transform:rotate(-8deg)}
+.badge b{font-size:52px;font-weight:900;line-height:1.05}
+.badge i{font-style:normal;font-size:30px;font-weight:700}
+.feats{position:absolute;right:60px;top:780px;display:flex;flex-direction:column;gap:16px}
+.feat{font-size:32px;font-weight:700;display:flex;align-items:center;gap:14px}
+.feat:before{content:"✔";color:#0f1a2b;background:#e6b85c;width:42px;height:42px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:24px}
+.price{position:absolute;left:60px;top:900px;text-align:center;background:rgba(255,255,255,.06);border:2px solid #e6b85c;border-radius:24px;padding:10px 40px 14px}
+.price s{font-size:38px;color:#8fa1b5}
+.price div{font-size:80px;font-weight:900;color:#e6b85c;line-height:1}
+.price span{font-size:34px;font-weight:700}
+.cta{position:absolute;bottom:0;left:0;right:0;height:200px;background:#e6b85c;color:#0f1a2b;display:flex;align-items:center;justify-content:space-between;padding:0 60px}
+.cta .t{font-size:54px;font-weight:900}
+.cta .t small{display:block;font-size:28px;font-weight:700}
+.wa{background:#0f1a2b;color:#fff;font-size:40px;font-weight:800;padding:18px 36px;border-radius:20px;direction:ltr}
+</style></head><body>
+<div class="bg"></div><div class="ring"></div>
+<div class="top"><div class="brand">هاجر الحاج <span>ستور</span></div><div class="tag">عرض لفترة محدودة</div></div>
+<h1>تيشرتات رجالي<small>قطن ١٠٠٪ · خامة تعيش معاك</small></h1>
+<svg class="shirts" viewBox="0 0 640 560">
+ <defs>
+  <linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#f4f4f2"/><stop offset="1" stop-color="#cfd3d8"/></linearGradient>
+  <linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#2c2f36"/><stop offset="1" stop-color="#121418"/></linearGradient>
+  <linearGradient id="g3" x1="0" x2="1"><stop offset="0" stop-color="#3f6e9e"/><stop offset="1" stop-color="#244a73"/></linearGradient>
+  <filter id="sh"><feDropShadow dx="0" dy="18" stdDeviation="16" flood-opacity=".5"/></filter>
+  <path id="tee" d="M-70,-150 Q0,-120 70,-150 L170,-105 L215,-15 L140,20 L120,-20 L120,170 Q0,185 -120,170 L-120,-20 L-140,20 L-215,-15 L-170,-105 Z"/>
+  <path id="neck" d="M-70,-150 Q0,-95 70,-150" fill="none" stroke-width="10"/>
+ </defs>
+ <g transform="translate(170,250) rotate(-10) scale(.8)" filter="url(#sh)"><use href="#tee" fill="url(#g3)"/><use href="#neck" stroke="#1c3c5e"/></g>
+ <g transform="translate(470,250) rotate(10) scale(.8)" filter="url(#sh)"><use href="#tee" fill="url(#g2)"/><use href="#neck" stroke="#000"/></g>
+ <g transform="translate(320,300) scale(1)" filter="url(#sh)"><use href="#tee" fill="url(#g1)"/><use href="#neck" stroke="#b8bcc2"/>
+  <text x="0" y="40" text-anchor="middle" font-family="Cairo" font-weight="900" font-size="34" fill="#0f1a2b">H.H</text></g>
+</svg>
+<div class="badge"><i>اشتري ٢</i><b>والتالت<br>هدية</b></div>
+<div class="feats">
+ <div class="feat">قطن مصري ناعم ومريح</div>
+ <div class="feat">ألوان ثابتة مع الغسيل</div>
+ <div class="feat">مقاسات من M لحد 3XL</div>
+ <div class="feat">توصيل لكل المحافظات</div>
+</div>
+<div class="price"><s>٢٥٠ جنيه</s><div>١٩٩</div><span>جنيه فقط</span></div>
+<div class="cta"><div class="t">اطلب دلوقتي!<small>الكمية محدودة · الدفع عند الاستلام</small></div><div class="wa">📞 01X XXXX XXXX</div></div>
+</body></html>
