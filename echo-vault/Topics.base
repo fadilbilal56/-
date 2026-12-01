@@ -1,0 +1,11 @@
+filters:
+  and:
+    - file.hasTag("echo")
+views:
+  - type: table
+    name: Topics
+    order:
+      - file.name
+      - system
+      - status
+      - guideline

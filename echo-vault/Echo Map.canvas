@@ -1,0 +1,17 @@
+{
+  "nodes": [
+    {"id":"idx","type":"file","file":"00 Index.md","x":-200,"y":-400,"width":400,"height":200},
+    {"id":"as","type":"file","file":"Valves/Aortic Stenosis.md","x":-650,"y":-50,"width":400,"height":300},
+    {"id":"dd","type":"file","file":"Diastolic Function/Diastolic Function.md","x":250,"y":-50,"width":400,"height":300},
+    {"id":"quiz","type":"file","file":"Teaching/Fellows Quiz.md","x":-200,"y":400,"width":400,"height":250},
+    {"id":"note","type":"text","text":"**Link:** severe AS → LVH → raised filling pressure","x":-180,"y":80,"width":360,"height":90,"color":"4"}
+  ],
+  "edges": [
+    {"id":"e1","fromNode":"idx","fromSide":"bottom","toNode":"as","toSide":"top"},
+    {"id":"e2","fromNode":"idx","fromSide":"bottom","toNode":"dd","toSide":"top"},
+    {"id":"e3","fromNode":"as","fromSide":"right","toNode":"note","toSide":"left"},
+    {"id":"e4","fromNode":"note","fromSide":"right","toNode":"dd","toSide":"left"},
+    {"id":"e5","fromNode":"as","fromSide":"bottom","toNode":"quiz","toSide":"top","label":"test"},
+    {"id":"e6","fromNode":"dd","fromSide":"bottom","toNode":"quiz","toSide":"top","label":"test"}
+  ]
+}
