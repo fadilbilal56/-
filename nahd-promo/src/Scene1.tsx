@@ -1,7 +1,7 @@
 // 0–10 s : ordinary, dull daily life → 1 s of silence → colour flash
 import React from 'react';
 import {AbsoluteFill, Sequence, interpolate, useCurrentFrame, Easing} from 'remotion';
-import {C, font, clamp, Grain, Vignette, useShake, WipeText} from './kit';
+import {C, font, clamp, Grain, Vignette, useShake, WipeText, Fit, useLayout} from './kit';
 
 const dull = 'grayscale(0.85) contrast(0.9) brightness(0.9)';
 
@@ -9,24 +9,25 @@ const dull = 'grayscale(0.85) contrast(0.9) brightness(0.9)';
 const CityPhone: React.FC = () => {
   const f = useCurrentFrame();
   const sh = useShake(5);
-  const lights = Array.from({length: 26}, (_, i) => {
+  const {W, wide} = useLayout();
+  const lights = Array.from({length: wide ? 40 : 26}, (_, i) => {
     const speed = 3 + (i % 5) * 2.2;
     const dir = i % 2 ? 1 : -1;
-    const x = ((i * 173 + f * speed * dir) % 1500 + 1500) % 1500 - 210;
-    const y = 1180 + (i % 7) * 70 + Math.sin(i) * 30;
+    const x = ((i * 173 + f * speed * dir) % (W + 420) + W + 420) % (W + 420) - 210;
+    const y = (wide ? 640 : 1180) + (i % 7) * (wide ? 45 : 70) + Math.sin(i) * 30;
     const r = 30 + (i % 4) * 22;
     const col = i % 3 === 0 ? '255,170,90' : i % 3 === 1 ? '255,255,235' : '230,60,50';
     return <div key={i} style={{position: 'absolute', left: x, top: y, width: r, height: r, borderRadius: '50%', background: `rgba(${col},0.55)`, filter: 'blur(14px)'}} />;
   });
-  const buildings = Array.from({length: 7}, (_, i) => (
+  const buildings = Array.from({length: Math.ceil(W / 165) + 1}, (_, i) => (
     <div
       key={i}
       style={{
         position: 'absolute',
         left: i * 165 - 40,
-        bottom: 560,
+        bottom: wide ? 330 : 560,
         width: 150,
-        height: 600 + ((i * 137) % 500),
+        height: (600 + ((i * 137) % 500)) * (wide ? 0.6 : 1),
         background: '#1b1f27',
         backgroundImage: 'radial-gradient(rgba(255,220,150,.35) 2px, transparent 3px)',
         backgroundSize: '26px 34px',
@@ -42,6 +43,7 @@ const CityPhone: React.FC = () => {
       </AbsoluteFill>
       {/* silhouette */}
       <AbsoluteFill style={{transform: `translate(${sh.x}px, ${sh.y}px) rotate(${sh.r}deg)`}}>
+        <Fit scale={0.8} fy={1245}>
         <svg width={1080} height={1920} viewBox="0 0 1080 1920">
           <defs>
             <radialGradient id="glow" cx="50%" cy="40%" r="50%">
@@ -57,6 +59,7 @@ const CityPhone: React.FC = () => {
           <rect x="455" y="1430" width="170" height="250" rx="22" fill="#cfd8e8" transform="rotate(-8 540 1555)" />
           <rect x="468" y="1446" width="144" height="218" rx="12" fill="#9aa6bb" transform="rotate(-8 540 1555)" />
         </svg>
+        </Fit>
       </AbsoluteFill>
       <Vignette strength={0.85} />
       <Grain opacity={0.22} />
@@ -80,6 +83,7 @@ const PhoneECU: React.FC = () => {
   ));
   return (
     <AbsoluteFill style={{background: '#2b2d31', filter: dull}}>
+      <Fit scale="cover">
       <AbsoluteFill style={{transform: 'scale(1.25) rotate(-3deg)', background: '#eceef0', paddingTop: 80}}>
         <div style={{transform: `translateY(${-scroll}px)`}}>{cards}</div>
       </AbsoluteFill>
@@ -99,6 +103,7 @@ const PhoneECU: React.FC = () => {
       >
         <div style={{position: 'absolute', left: 70, top: 40, width: 160, height: 190, borderRadius: '80px 80px 40px 40px', background: 'rgba(230,200,190,.45)'}} />
       </div>
+      </Fit>
       <Vignette strength={0.6} />
       <Grain opacity={0.18} />
     </AbsoluteFill>
@@ -112,6 +117,7 @@ const Mirror: React.FC = () => {
   const push = interpolate(f, [0, 75], [1, 1.07], clamp);
   return (
     <AbsoluteFill style={{background: '#9a9c9f', backgroundImage: 'linear-gradient(#8f9194 2px, transparent 2px), linear-gradient(90deg, #8f9194 2px, transparent 2px)', backgroundSize: '120px 120px', filter: dull}}>
+      <Fit scale={0.76}>
       <AbsoluteFill style={{transform: `translate(${sh.x}px,${sh.y}px) scale(${push})`, alignItems: 'center', justifyContent: 'center'}}>
         <div style={{width: 820, height: 1240, borderRadius: 40, border: '26px solid #c9cbce', background: 'linear-gradient(160deg,#c3c7cc,#9ea3a9)', overflow: 'hidden', position: 'relative', boxShadow: '0 40px 90px rgba(0,0,0,.35)'}}>
           <svg width={820} height={1240} viewBox="0 0 820 1240" style={{position: 'absolute', inset: 0}}>
@@ -132,6 +138,7 @@ const Mirror: React.FC = () => {
           <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(120deg, rgba(255,255,255,.25), rgba(255,255,255,0) 40%)'}} />
         </div>
       </AbsoluteFill>
+      </Fit>
       <Vignette strength={0.5} />
       <Grain opacity={0.16} />
     </AbsoluteFill>
@@ -144,7 +151,8 @@ const Eye: React.FC<{colour?: boolean; lid?: number}> = ({colour = false}) => {
   const blink = interpolate(f, [18, 22, 26], [0, 1, 0], clamp);
   const lidTop = 330 + blink * 300;
   return (
-    <AbsoluteFill style={{background: '#6e5446', filter: colour ? 'none' : dull, alignItems: 'center', justifyContent: 'center'}}>
+    <AbsoluteFill style={{background: '#7a5c4c', filter: colour ? 'none' : dull, alignItems: 'center', justifyContent: 'center'}}>
+      <Fit scale={1.3}>
       <svg width={1080} height={1920} viewBox="0 0 1080 1920">
         <defs>
           <clipPath id="almond">
@@ -169,6 +177,7 @@ const Eye: React.FC<{colour?: boolean; lid?: number}> = ({colour = false}) => {
         </g>
         <path d="M40 960 C300 1300 780 1300 1040 960" stroke="#5a3e30" strokeWidth="8" fill="none" />
       </svg>
+      </Fit>
       <Vignette strength={0.8} />
       <Grain opacity={0.2} />
     </AbsoluteFill>
@@ -194,6 +203,7 @@ const Flash: React.FC = () => {
 
 export const Scene1: React.FC = () => {
   const f = useCurrentFrame();
+  const {wide} = useLayout();
   return (
     <AbsoluteFill style={{background: C.black}}>
       <Sequence durationInFrames={75}><CityPhone /></Sequence>
@@ -202,7 +212,7 @@ export const Scene1: React.FC = () => {
       <Sequence from={210} durationInFrames={45}><Eye /></Sequence>
       {/* on-screen line, part 1 (holds through the silence) */}
       <Sequence from={150} durationInFrames={135}>
-        <AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 230}}>
+        <AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: wide ? 110 : 230}}>
           <WipeText text="الخبر العادي يمرّ..." len={28} size={92} weight={600} style={{textShadow: '0 4px 30px rgba(0,0,0,.8)', opacity: interpolate(f, [255, 284], [1, 0.35], clamp)}} />
         </AbsoluteFill>
       </Sequence>

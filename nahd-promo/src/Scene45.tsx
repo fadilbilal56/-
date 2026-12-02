@@ -1,7 +1,7 @@
 // 42–52 s : climax montage   |   52–60 s : logo & closing line
 import React from 'react';
 import {AbsoluteFill, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
-import {C, font, clamp, Grain, Photo, Triangles} from './kit';
+import {C, font, clamp, Grain, Photo, Triangles, useLayout} from './kit';
 
 const IMGS = ['main.jpg', 'conference.jpg', 'university.jpg', 'office.jpg', 'women.jpg', 'city.jpg', 'interview.jpg', 'portrait.jpg'];
 const WORDS = ['نَهْض', 'الإنسان', 'الوعي', 'الثقافة', 'التنمية', 'الجزيرة', 'العطاء', 'الانتماء'];
@@ -12,14 +12,17 @@ const Cut: React.FC<{i: number; dur: number}> = ({i, dur}) => {
   const punch = interpolate(f, [0, 4], [1.18, 1.06], clamp);
   const mode = i % 4;
   const word = WORDS[i % WORDS.length];
+  const {wide} = useLayout();
+  const half1 = wide ? '0 50% 0 0' : '0 0 50% 0';
+  const half2 = wide ? '0 0 0 50%' : '50% 0 0 0';
   return (
     <AbsoluteFill style={{background: C.black}}>
       {mode === 3 ? (
         // split screen
         <>
-          <div style={{position: 'absolute', inset: '0 0 50% 0', overflow: 'hidden'}}><Photo src={IMGS[i % 8]} dur={dur} from={1.2} to={1.3} /></div>
-          <div style={{position: 'absolute', inset: '50% 0 0 0', overflow: 'hidden'}}><Photo src={IMGS[(i + 3) % 8]} dur={dur} from={1.2} to={1.3} /></div>
-          <div style={{position: 'absolute', left: 0, right: 0, top: 940, height: 40, background: C.mustard}} />
+          <div style={{position: 'absolute', inset: half1, overflow: 'hidden'}}><Photo src={IMGS[i % 8]} dur={dur} from={1.2} to={1.3} /></div>
+          <div style={{position: 'absolute', inset: half2, overflow: 'hidden'}}><Photo src={IMGS[(i + 3) % 8]} dur={dur} from={1.2} to={1.3} /></div>
+          <div style={wide ? {position: 'absolute', top: 0, bottom: 0, left: 940, width: 40, background: C.mustard} : {position: 'absolute', left: 0, right: 0, top: 940, height: 40, background: C.mustard}} />
         </>
       ) : (
         <AbsoluteFill style={{transform: `scale(${punch}) rotate(${mode === 1 ? -2 : mode === 2 ? 2 : 0}deg)`}}>
@@ -81,6 +84,8 @@ export const Scene5: React.FC = () => {
   const l1 = interpolate(f, [55, 75], [0, 1], clamp);
   const l2 = interpolate(f, [95, 115], [0, 1], clamp);
   const flash = interpolate(f, [0, 6], [1, 0], clamp);
+  const {wide} = useLayout();
+  if (wide) return <Scene5Wide pop={pop} title={title} l1={l1} l2={l2} flash={flash} f={f} />;
   return (
     <AbsoluteFill style={{background: `radial-gradient(circle at 50% 38%, #12408a 0%, ${C.nile} 45%, ${C.nileDeep} 100%)`}}>
       {/* accent triangles */}
@@ -113,3 +118,28 @@ export const Scene5: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+const Scene5Wide: React.FC<{pop: number; title: number; l1: number; l2: number; flash: number; f: number}> = ({pop, title, l1, l2, flash, f}) => (
+  <AbsoluteFill style={{background: `radial-gradient(circle at 30% 50%, #12408a 0%, ${C.nile} 45%, ${C.nileDeep} 100%)`}}>
+    <svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>
+      <polygon points="1920,0 1920,380 1440,0" fill={C.mustard} transform={`translate(${(1 - pop) * 600},0)`} />
+      <polygon points="1920,0 1920,560 1700,0" fill={C.black} opacity="0.55" transform={`translate(${(1 - pop) * 600},0)`} />
+      <polygon points="0,1080 0,640 520,1080" fill={C.white} transform={`translate(${-(1 - pop) * 600},0)`} />
+      <polygon points="0,1080 0,840 280,1080" fill={C.mustard} transform={`translate(${-(1 - pop) * 600},0)`} />
+    </svg>
+    <AbsoluteFill style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 80, direction: 'rtl', padding: '0 140px'}}>
+      <div style={{direction: 'rtl', textAlign: 'right'}}>
+        <div style={{fontFamily: font, fontWeight: 1000, fontSize: 165, lineHeight: 1.15, color: C.white, whiteSpace: 'nowrap', opacity: title, transform: `translateY(${(1 - title) * 60}px)`}}>نَهْض الجزيرة</div>
+        <div style={{fontFamily: font, fontWeight: 700, fontSize: 38, color: C.mustard, letterSpacing: 2, opacity: title}}>AjN-SD · NAHD ALJAZEERA</div>
+        <div style={{width: interpolate(f, [30, 60], [0, 760], clamp), height: 6, background: C.white, margin: '34px 0 34px auto'}} />
+        <div style={{fontFamily: font, fontWeight: 800, fontSize: 72, color: C.white, opacity: l1, transform: `translateY(${(1 - l1) * 30}px)`}}>اقرأ قبل أن يُقال لك...</div>
+        <div style={{fontFamily: font, fontWeight: 1000, fontSize: 80, color: C.mustard, opacity: l2, transform: `translateY(${(1 - l2) * 30}px)`}}>وتابع ما يُصنع الآن</div>
+      </div>
+      <div style={{width: 400, height: 400, borderRadius: '50%', background: C.white, display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${pop})`, boxShadow: `0 0 0 14px ${C.mustard}, 0 30px 90px rgba(0,0,0,.5)`, flexShrink: 0}}>
+        <Img src={staticFile('logo.jpg')} style={{width: 330, height: 330, objectFit: 'contain'}} />
+      </div>
+    </AbsoluteFill>
+    <AbsoluteFill style={{background: C.white, opacity: flash}} />
+    <AbsoluteFill style={{background: C.black, opacity: interpolate(f, [222, 240], [0, 1], clamp)}} />
+  </AbsoluteFill>
+);

@@ -1,7 +1,7 @@
 // 10–25 s : the reflection turns into living scenes & headlines from the paper
 import React from 'react';
 import {AbsoluteFill, Sequence, interpolate, useCurrentFrame, Easing} from 'remotion';
-import {C, font, clamp, Grain, Vignette, Photo, Headline, Stamp, useShake} from './kit';
+import {C, font, clamp, Grain, Vignette, Photo, Headline, Stamp, useShake, useLayout} from './kit';
 
 type Shot = {src: string; ots: boolean; head?: string; stamp?: [string, string]; fx?: number; fy?: number; from?: number; to?: number; panX?: number};
 
@@ -21,25 +21,30 @@ const SHOTS: Shot[] = [
 ];
 const DURS = [48, 46, 44, 42, 40, 38, 36, 34, 32, 30, 30, 30]; // tightening with the heartbeat
 
-const ShotContent: React.FC<{s: Shot; dur: number; delay?: number; part?: 'all' | 'photo' | 'text'}> = ({s, dur, delay = 4, part = 'all'}) => (
+const ShotContent: React.FC<{s: Shot; dur: number; delay?: number; part?: 'all' | 'photo' | 'text'}> = ({s, dur, delay = 4, part = 'all'}) => {
+  const {wide, u} = useLayout();
+  return (
   <>
     {part !== 'text' ? <Photo src={s.src} dur={dur} fx={s.fx} fy={s.fy} from={s.from} to={s.to} panX={s.panX} filter="saturate(1.15) contrast(1.08)" /> : null}
     {part === 'photo' ? null : <>
-    {s.head ? <Headline delay={delay} text={s.head} size={s.head.length > 22 ? 64 : 84} y={s.ots ? 1590 : 1400} /> : null}
+    {s.head ? <Headline delay={delay} text={s.head} size={(s.head.length > 22 ? 64 : 84) * u} y={wide ? (s.ots ? 860 : 820) : s.ots ? 1590 : 1400} /> : null}
     {s.stamp ? <Stamp big={s.stamp[0]} small={s.stamp[1]} /> : null}
     </>}
   </>
-);
+  );
+};
 
 /** Over-the-shoulder: dark blurred shoulder in front, the mirror/screen becomes a window. */
 const OTS: React.FC<{s: Shot; dur: number; idx: number}> = ({s, dur, idx}) => {
   const f = useCurrentFrame();
   const sh = useShake(4);
   const open = idx === 0 ? interpolate(f, [0, 14], [0, 1], {...clamp, easing: Easing.out(Easing.exp)}) : 1;
+  const {wide} = useLayout();
+  const frame = wide ? {left: 560, top: 90, width: 1240, height: 800} : {left: 130, top: 230, width: 880, height: 1320};
   return (
     <AbsoluteFill style={{background: '#07090d'}}>
       <AbsoluteFill style={{transform: `translate(${sh.x}px, ${sh.y}px)`}}>
-        <div style={{position: 'absolute', left: 130, top: 230, width: 880, height: 1320, borderRadius: 34, border: '18px solid #1f2633', overflow: 'hidden', boxShadow: `0 0 120px rgba(227,168,43,${0.25 * open})`}}>
+        <div style={{position: 'absolute', ...frame, borderRadius: 34, border: '18px solid #1f2633', overflow: 'hidden', boxShadow: `0 0 120px rgba(227,168,43,${0.25 * open})`}}>
           <div style={{position: 'absolute', inset: 0, transform: 'scale(1)'}}>
             <ShotContent s={s} dur={dur} part="photo" />
           </div>
@@ -48,7 +53,7 @@ const OTS: React.FC<{s: Shot; dur: number; idx: number}> = ({s, dur, idx}) => {
         </div>
       </AbsoluteFill>
       {/* foreground shoulder + back of head */}
-      <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{position: 'absolute', inset: 0, filter: 'blur(7px)'}}>
+      <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0, filter: 'blur(7px)', transformOrigin: '0 0', transform: wide ? 'translate(-40px,-560px) scale(0.85)' : undefined}}>
         <path d="M-200 1920 C-150 1560 60 1420 330 1400 C520 1420 620 1560 660 1920 Z" fill="#020203" />
         <ellipse cx="250" cy="1250" rx="230" ry="270" fill="#030304" />
         <path d="M60 1180 C120 980 400 960 470 1180" stroke="rgba(227,168,43,.35)" strokeWidth="10" fill="none" />
@@ -77,6 +82,7 @@ const CutFlash: React.FC<{i: number}> = ({i}) => {
 
 export const Scene2: React.FC = () => {
   const f = useCurrentFrame();
+  const {u} = useLayout();
   let at = 0;
   return (
     <AbsoluteFill style={{background: C.black}}>
@@ -94,7 +100,7 @@ export const Scene2: React.FC = () => {
       {/* tail of the flash line lingers as the mirror opens */}
       <Sequence durationInFrames={26}>
         <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', opacity: interpolate(f, [10, 26], [1, 0], clamp)}}>
-          <div style={{fontFamily: font, fontWeight: 1000, fontSize: 110, color: C.white, textAlign: 'center', direction: 'rtl', textShadow: '0 8px 40px rgba(0,0,0,.8)'}}>
+          <div style={{fontFamily: font, fontWeight: 1000, fontSize: 110 * u, color: C.white, textAlign: 'center', direction: 'rtl', textShadow: '0 8px 40px rgba(0,0,0,.8)'}}>
             والخبر الذي <br /> يُشكّلك <span style={{color: C.mustard}}>هنا</span>
           </div>
         </AbsoluteFill>

@@ -88,17 +88,18 @@ export const Headline: React.FC<{text: string; delay?: number; size?: number; y?
   accent = C.mustard,
 }) => {
   const f = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
+  const wide = width > height;
   const sp = spring({frame: f - delay, fps, config: {damping: 18, stiffness: 180}});
   return (
     <div style={{position: 'absolute', top: y, right: 0, left: 0, display: 'flex', justifyContent: 'flex-start', direction: 'rtl'}}>
       <div
         style={{
-          transform: `translateX(${(1 - sp) * 1100}px)`,
+          transform: `translateX(${(1 - sp) * (wide ? 1700 : 1100)}px)`,
           background: C.nile,
           borderRight: `22px solid ${accent}`,
           padding: '18px 44px 26px 50px',
-          maxWidth: 960,
+          maxWidth: wide ? 1400 : 960,
           boxShadow: '0 20px 60px rgba(0,0,0,.45)',
         }}
       >
@@ -113,10 +114,11 @@ export const Stamp: React.FC<{big: string; small: string; delay?: number}> = ({b
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const sp = spring({frame: f - delay, fps, config: {damping: 12, stiffness: 220}});
+  const {wide} = useLayout();
   return (
-    <AbsoluteFill style={{alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 260, direction: 'rtl'}}>
+    <AbsoluteFill style={wide ? {alignItems: 'flex-end', justifyContent: 'center', paddingRight: 120, direction: 'rtl'} : {alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 260, direction: 'rtl'}}>
       <div style={{transform: `scale(${0.4 + sp * 0.6})`, opacity: sp, textAlign: 'center'}}>
-        <div style={{fontFamily: font, fontWeight: 1000, fontSize: 300, lineHeight: 1, color: C.mustard, textShadow: '0 12px 50px rgba(0,0,0,.6)'}}>
+        <div style={{fontFamily: font, fontWeight: 1000, fontSize: wide ? 260 : 300, lineHeight: 1, color: C.mustard, textShadow: '0 12px 50px rgba(0,0,0,.6)'}}>
           {big}
         </div>
         <div style={{fontFamily: font, fontWeight: 800, fontSize: 70, color: C.white, background: C.black, padding: '4px 34px 12px'}}>{small}</div>
@@ -164,12 +166,40 @@ export const Triangles: React.FC<{seed?: number; progress: number}> = ({seed = 0
     {pts: '0,1620 0,1920 300,1920', c: C.white, o: 0.9},
   ];
   return (
-    <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
+    <svg width="100%" height="100%" viewBox="0 0 1080 1920" preserveAspectRatio="none" style={{position: 'absolute', inset: 0}}>
       {shapes.map((s, i) => {
         const k = interpolate(progress, [i * 0.08, i * 0.08 + 0.5], [0, 1], clamp);
         const dx = (i % 2 === 0 ? 1 : -1) * (1 - k) * 700 * (seed % 2 ? -1 : 1);
         return <polygon key={i} points={s.pts} fill={s.c} opacity={s.o} transform={`translate(${dx},0)`} />;
       })}
     </svg>
+  );
+};
+
+/** Layout info: wide = 16:9 YouTube version, u = typographic scale. */
+export const useLayout = () => {
+  const {width: W, height: H} = useVideoConfig();
+  const wide = W > H;
+  return {W, H, wide, u: wide ? 0.78 : 1};
+};
+
+/**
+ * Places a 1080×1920 design box. In the vertical cut it is identity.
+ * In the wide cut it is scaled ('cover' | 'contain' | number) so that the
+ * design point (fx, fy) lands in the middle of the frame.
+ */
+export const Fit: React.FC<{scale?: number | 'cover' | 'contain'; fx?: number; fy?: number; children: React.ReactNode}> = ({
+  scale = 'cover',
+  fx = 540,
+  fy = 960,
+  children,
+}) => {
+  const {W, H, wide} = useLayout();
+  if (!wide) return <AbsoluteFill>{children}</AbsoluteFill>;
+  const s = scale === 'cover' ? Math.max(W / 1080, H / 1920) : scale === 'contain' ? Math.min(W / 1080, H / 1920) : scale;
+  return (
+    <div style={{position: 'absolute', left: W / 2 - fx * s, top: H / 2 - fy * s, width: 1080, height: 1920, transform: `scale(${s})`, transformOrigin: '0 0'}}>
+      {children}
+    </div>
   );
 };

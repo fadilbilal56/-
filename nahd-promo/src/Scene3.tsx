@@ -1,7 +1,7 @@
 // 25–42 s : slower, closer, tilted — unfinished stories that leave a question
 import React from 'react';
 import {AbsoluteFill, Img, Sequence, interpolate, staticFile, useCurrentFrame, Easing} from 'remotion';
-import {C, font, clamp, Grain, Vignette, Photo, WipeText} from './kit';
+import {C, font, clamp, Grain, Vignette, Photo, WipeText, Fit, useLayout} from './kit';
 
 const Tilt: React.FC<{deg: number; children: React.ReactNode}> = ({deg, children}) => (
   <AbsoluteFill style={{transform: `rotate(${deg}deg) scale(1.12)`}}>{children}</AbsoluteFill>
@@ -10,9 +10,10 @@ const Tilt: React.FC<{deg: number; children: React.ReactNode}> = ({deg, children
 /** A headline that stops being written halfway — an open question. */
 const Torn: React.FC<{text: string; top: number; start?: number; cut?: number}> = ({text, top, start = 12, cut = 0.62}) => {
   const f = useCurrentFrame();
+  const {wide} = useLayout();
   const caret = Math.floor(f / 8) % 2 === 0 && f > start + 30;
   return (
-    <div style={{position: 'absolute', top, right: 60, left: 40, display: 'flex', justifyContent: 'flex-start', direction: 'rtl'}}>
+    <div style={{position: 'absolute', top: wide ? top * 0.38 : top, right: 60, left: 40, display: 'flex', justifyContent: 'flex-start', direction: 'rtl'}}>
       <div style={{background: 'rgba(255,255,255,.94)', padding: '10px 30px 18px', borderRight: `14px solid ${C.mustard}`, display: 'flex', alignItems: 'center', gap: 10}}>
         <WipeText text={text} start={start} len={34} cutAt={cut} size={50} color={C.nileDeep} weight={900} style={{whiteSpace: 'nowrap'}} />
         <div style={{width: 6, height: 66, background: C.nileDeep, opacity: caret ? 1 : 0}} />
@@ -27,6 +28,7 @@ const FocusedEye: React.FC = () => {
   const z = interpolate(f, [0, 85], [1, 1.25], clamp);
   return (
     <AbsoluteFill style={{background: '#6b4a3a', transform: `scale(${z})`}}>
+      <Fit scale="cover">
       <svg width={1080} height={1920} viewBox="0 0 1080 1920">
         <defs>
           <clipPath id="alm2"><path d="M40 960 C300 560 780 560 1040 960 C780 1360 300 1360 40 960 Z" /></clipPath>
@@ -49,6 +51,7 @@ const FocusedEye: React.FC = () => {
         </g>
         <path d="M40 960 C300 560 780 560 1040 960" stroke="#2a170e" strokeWidth="18" fill="none" />
       </svg>
+      </Fit>
       <Vignette strength={0.85} />
     </AbsoluteFill>
   );
@@ -62,12 +65,14 @@ const PageTurn: React.FC = () => {
   return (
     <AbsoluteFill style={{background: '#0d0f12', perspective: 2400}}>
       <Tilt deg={3}>
+        <Fit scale={0.74} fy={832}>
         <Img src={staticFile('page.jpg')} style={{position: 'absolute', left: 40, top: 160, width: 1000, opacity: 0.9, filter: 'brightness(.75)'}} />
         <div style={{position: 'absolute', left: 40, top: 160, width: 1000, height: 1345, transformOrigin: 'left center', transform: `rotateY(${rot}deg)`, transformStyle: 'preserve-3d', boxShadow: '0 30px 100px rgba(0,0,0,.6)'}}>
           <Img src={staticFile('page.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover', backfaceVisibility: 'hidden'}} />
           <div style={{position: 'absolute', inset: 0, background: `linear-gradient(90deg, rgba(0,0,0,${Math.abs(rot) / 300}), transparent)`}} />
         </div>
         <div style={{position: 'absolute', left: 0, right: 0, top: scanY, height: 160, background: 'linear-gradient(transparent, rgba(227,168,43,.35), transparent)', mixBlendMode: 'screen'}} />
+        </Fit>
       </Tilt>
     </AbsoluteFill>
   );
@@ -116,6 +121,7 @@ const SHOTS: {d: number; el: React.ReactNode}[] = [
 
 export const Scene3: React.FC = () => {
   const f = useCurrentFrame();
+  const {wide, u} = useLayout();
   let at = 0;
   return (
     <AbsoluteFill style={{background: C.black}}>
@@ -132,11 +138,11 @@ export const Scene3: React.FC = () => {
       <Vignette strength={0.75} />
       {/* lower-third message */}
       <AbsoluteFill style={{background: 'linear-gradient(transparent 58%, rgba(0,0,0,.88) 85%)'}} />
-      <AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 200, textAlign: 'center'}}>
-        <WipeText text="في كل عدد من نَهْض الجزيرة..." start={110} len={40} size={78} weight={800} />
-        <div style={{height: 20}} />
-        <WipeText text="قصةٌ لم تُروَ بعد،" start={250} len={30} size={92} weight={1000} color={C.mustard} />
-        <WipeText text="وزاويةٌ لم يلتفت إليها أحد" start={340} len={40} size={84} weight={900} />
+      <AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: wide ? 70 : 200, textAlign: 'center'}}>
+        <WipeText text="في كل عدد من نَهْض الجزيرة..." start={110} len={40} size={78 * u} weight={800} />
+        <div style={{height: wide ? 6 : 20}} />
+        <WipeText text="قصةٌ لم تُروَ بعد،" start={250} len={30} size={92 * u} weight={1000} color={C.mustard} />
+        <WipeText text="وزاويةٌ لم يلتفت إليها أحد" start={340} len={40} size={84 * u} weight={900} />
       </AbsoluteFill>
       <Grain opacity={0.14} />
       {/* soft dip at the end of the scene */}
