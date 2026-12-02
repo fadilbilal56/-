@@ -1,0 +1,384 @@
+<title>Diastolic Function Workbench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool for cardiology fellows, precise like a lab handout
+   IDEA the echo machine: you enter measurements, the Doppler screen redraws and the guideline algorithm lights its path
+   PICTURE a live black echo screen with ECG, PW mitral inflow and septal TDI built from the inputs
+   COLOUR white/near-black ground, colour-Doppler red = abnormal, Doppler blue = normal, amber = indeterminate
+   TYPE IBM Plex Sans Condensed titles + IBM Plex Sans text, Plex Mono only on the machine screen
+   LAYOUT laptop: controls left, screen + verdict right, Figure 3 tree full width below; phone: title, screen, verdict, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--ink:light-dark(#111418,#e9edf2);--mute:light-dark(#57606b,#9aa4b1);--line:light-dark(#e2e5e9,#272d35);--panel:light-dark(#f4f6f8,#161b21);--red:light-dark(#cf1d37,#ff5d70);--blue:light-dark(#1456d2,#62a1ff);--amber:light-dark(#a86400,#ffc24a);--redbg:light-dark(#fdecef,#3a1a20);--bluebg:light-dark(#eaf1fd,#142338);--amberbg:light-dark(#fff3dc,#33280f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;line-height:1.08;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:700}
+h2{font-size:clamp(26px,3vw,34px);font-weight:700;margin-bottom:6px}
+h3{font-size:19px;font-weight:600}
+p{margin:0 0 10px}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--panel)}
+.lede{color:var(--mute);max-width:62ch;margin-top:10px}
+.head{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;padding-bottom:0}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;cursor:pointer}
+.pill{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;min-height:44px;font-weight:500}
+.pill:hover{border-color:var(--ink)}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bench{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+.controls{display:grid;gap:14px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;margin:0;display:grid;gap:12px}
+legend{font-weight:600;padding:0 6px;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.row label{font-size:15px}
+.row output{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;font-size:15px}
+.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--ink);height:28px;margin:0}
+.sup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sup label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.sup input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-height:44px}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.check input{width:18px;height:18px;accent-color:var(--ink)}
+.note{font-size:13.5px;color:var(--mute)}
+.screen{position:relative;height:clamp(300px,34vw,400px);background:#050607;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 1px #1d232b}
+.screen>svg{position:absolute;inset:0;width:100%;height:100%}
+.verdict{margin-top:14px;border-radius:12px;padding:16px 18px;border:1px solid var(--line);background:var(--panel)}
+.verdict .big{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:700;font-size:clamp(28px,3.4vw,40px);line-height:1.05}
+.verdict.up{background:var(--redbg);border-color:color-mix(in srgb,var(--red) 35%,transparent)}
+.verdict.up .big{color:var(--red)}
+.verdict.ok{background:var(--bluebg);border-color:color-mix(in srgb,var(--blue) 35%,transparent)}
+.verdict.ok .big{color:var(--blue)}
+.verdict.ind{background:var(--amberbg)}
+.verdict.ind .big{color:var(--amber)}
+.why{margin:8px 0 12px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px}
+.num{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.num b{display:block;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num span{font-size:13px;color:var(--mute)}
+.num.bad b{color:var(--red)}
+.tree{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.node{position:relative;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg);opacity:.42;transition:opacity .25s,border-color .25s}
+.node.on{opacity:1;border:2px solid var(--ink);padding:11px 13px}
+.node.on.up{border-color:var(--red)}
+.node.on.ok{border-color:var(--blue)}
+.node.on.ind{border-color:var(--amber)}
+.node h3{font-size:16px;margin-bottom:4px}
+.node p{font-size:14px;margin:0;color:var(--mute)}
+.node .step{position:absolute;top:-11px;right:10px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;border-radius:999px;width:22px;height:22px;display:grid;place-items:center}
+.node:not(.on) .step{display:none}
+.span4{grid-column:1/-1}
+.stack2{display:grid;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{border-radius:999px;padding:5px 12px;font-size:14px;font-weight:500;border:1px solid var(--line)}
+.chip.bad{background:var(--redbg);color:var(--red);border-color:transparent}
+.chip.good{background:var(--bluebg);color:var(--blue);border-color:transparent}
+.chip.na{color:var(--mute)}
+.treehint{display:none}
+.grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:18px}
+.grade{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;text-align:left;color:var(--ink);padding:0}
+.grade:hover{border-color:var(--ink)}
+.mini{position:relative;height:120px;background:#050607;width:100%}
+.mini>svg{position:absolute;inset:0;width:100%;height:100%}
+.grade div.t{padding:12px 14px 14px}
+.grade h3{margin-bottom:4px}
+.grade p{font-size:14px;color:var(--mute);margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.case{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
+.case .meas{font-size:14.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:40px;font-size:14px}
+.opts button.right{background:var(--bluebg);color:var(--blue);border-color:var(--blue)}
+.opts button.wrong{background:var(--redbg);color:var(--red);border-color:var(--red)}
+.fb{font-size:14.5px;border-left:3px solid var(--blue);padding-left:12px}
+.fb.bad{border-color:var(--red)}
+.link{background:none;border:0;padding:0;color:var(--blue);font-weight:500;text-align:left;min-height:32px}
+.score{font-weight:600}
+.pearls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 28px;margin-top:16px;padding:0;list-style:none}
+.pearls li{border-top:2px solid var(--ink);padding-top:10px;font-size:15px}
+.pearls b{display:block;margin-bottom:2px}
+.ref{font-size:13.5px;color:var(--mute);margin-top:22px}
+@media(max-width:980px){.grades{grid-template-columns:repeat(2,minmax(0,1fr))}.pearls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){.bench{grid-template-columns:minmax(0,1fr)}.out{order:-1}.cases,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.tree{grid-template-columns:minmax(0,1fr)}.node:not(.on){display:none}.treehint{display:block}.tree .stack2{display:contents}}
+@media(max-width:600px){.pearls{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.out{position:static}}
+@media(prefers-reduced-motion:reduce){.node{transition:none}}
+</style>
+
+<section class="band"><div class="wrap head">
+  <div>
+    <h1>LV diastolic function,<br>step by step</h1>
+    <p class="lede">Enter what you measured. The 2025 ASE algorithm for sinus rhythm runs as you type, the Doppler screen redraws, and the path through Figure 3 lights up below.</p>
+  </div>
+  <div class="presets" role="group" aria-label="Load an example pattern">
+    <button class="pill" data-p="normal">Normal</button>
+    <button class="pill" data-p="g1">Grade 1</button>
+    <button class="pill" data-p="g2">Grade 2</button>
+    <button class="pill" data-p="g3">Grade 3</button>
+  </div>
+</div></section>
+
+<section class="band" id="bench" style="padding-top:20px"><div class="wrap bench">
+  <form class="controls" id="form" autocomplete="off">
+    <fieldset><legend>Mitral inflow (PW)</legend><div id="g-inflow" class="controls"></div></fieldset>
+    <fieldset><legend>Annular tissue Doppler</legend><div id="g-tdi" class="controls"></div></fieldset>
+    <fieldset><legend>TR jet</legend><div id="g-tr" class="controls"></div>
+      <label class="check"><input type="checkbox" id="trna"> TR not recordable</label>
+      <label class="sup" style="grid-template-columns:1fr"><span class="note">Estimated RA pressure (uses PASP ≥ 35 mmHg instead of TR ≥ 2.8 m/s)</span>
+        <select id="rap"><option value="">Unknown: use TR velocity</option><option value="3">3 mmHg</option><option value="8">8 mmHg</option><option value="15">15 mmHg</option></select></label>
+    </fieldset>
+    <fieldset><legend>Supplementary (leave blank if not measured)</legend>
+      <div class="sup">
+        <label>LA reservoir strain, %<input id="lars" type="number" inputmode="decimal" step="1" placeholder="not measured"></label>
+        <label>Pulm. vein S/D<input id="pv" type="number" inputmode="decimal" step="0.05" placeholder="not measured"></label>
+        <label>LAVi, mL/m²<input id="lavi" type="number" inputmode="decimal" step="1" placeholder="not measured"></label>
+        <label>IVRT, ms<input id="ivrt" type="number" inputmode="decimal" step="5" placeholder="not measured"></label>
+      </div>
+      <p class="note">Used only when the three primary variables disagree. PV S/D is most reliable when LVEF is reduced.</p>
+    </fieldset>
+  </form>
+  <div class="out">
+    <div class="screen"><svg id="echo" role="img" aria-label="Schematic Doppler display built from the entered values"></svg></div>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Figure 3, with your patient on it</h2>
+  <p class="lede" style="margin-top:0">Mean LAP estimation in sinus rhythm. Numbers show the order the algorithm took. It does not apply to AF, moderate–severe MAC, MS, significant MR, mitral repair or replacement, transplant, non-cardiac PH, constriction or LVAD.</p>
+  <p class="note treehint">On a phone only the path taken is shown. Widen the screen to see the full tree.</p>
+  <div class="tree" id="tree">
+    <div class="node span4" id="n-primary"><span class="step"></span><h3>Three primary variables</h3><p>e′ septal ≤ 6, lateral ≤ 7 or average ≤ 6.5 cm/s · E/e′ septal ≥ 15, lateral ≥ 13 or average ≥ 14 · TR ≥ 2.8 m/s or PASP ≥ 35 mmHg</p><div class="chips" id="chips"></div></div>
+    <div class="node" id="b-none"><span class="step"></span><h3>All normal</h3><p>No further steps.</p></div>
+    <div class="node" id="b-e"><span class="step"></span><h3>Reduced e′ only</h3><p>Relaxation is impaired; is LAP raised?</p></div>
+    <div class="node" id="b-some"><span class="step"></span><h3>E/e′ only, TR only, or any two</h3><p>Discordant: go to supplementary variables.</p></div>
+    <div class="node" id="b-all"><span class="step"></span><h3>All three abnormal</h3><p>Elevated LAP.</p></div>
+    <div class="node" id="o-normal"><span class="step"></span><h3>Normal diastolic function</h3><p>Normal LAP.</p></div>
+    <div class="stack2">
+      <div class="node" id="n-ea08"><span class="step"></span><h3>E/A ≤ 0.8</h3><p>Grade 1, normal LAP.</p></div>
+      <div class="node" id="n-eagt"><span class="step"></span><h3>E/A > 0.8</h3><p>LAP may be raised: check supplementary.</p></div>
+    </div>
+    <div class="node" id="n-supp"><span class="step"></span><h3>Supplementary</h3><p>PV S/D ≤ 0.67 · LARS ≤ 18% · LAVi > 34 mL/m² · or IVRT ≤ 70 ms</p><div class="chips" id="suppchips"></div></div>
+    <div class="node" id="n-lapup"><span class="step"></span><h3>Elevated LAP</h3><p>Grade by E/A.</p></div>
+    <div class="node" id="o-g1"><span class="step"></span><h3>Grade 1</h3><p>Impaired relaxation, normal LAP. Symptomatic? Diastolic exercise echo.</p></div>
+    <div class="node" id="o-ind"><span class="step"></span><h3>None available</h3><p>Indeterminate: use PR end-diastolic velocity ≥ 2 m/s, PADP ≥ 16, L-wave ≥ 50 cm/s, Ar–A > 30 ms, Valsalva E/A fall ≥ 50%.</p></div>
+    <div class="stack2">
+      <div class="node" id="s-none"><span class="step"></span><h3>None positive</h3><p>Normal LAP: normal DF, or grade 1 if e′ is reduced.</p></div>
+      <div class="node" id="s-pos"><span class="step"></span><h3>One or more positive</h3><p>Elevated LAP.</p></div>
+    </div>
+    <div class="stack2">
+      <div class="node" id="o-g2"><span class="step"></span><h3>E/A &lt; 2 · Grade 2</h3><p>Mild to moderate rise in LAP.</p></div>
+      <div class="node" id="o-g3"><span class="step"></span><h3>E/A ≥ 2 · Grade 3</h3><p>Marked rise in LAP.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>The four patterns</h2>
+  <p class="lede" style="margin-top:0">Tap one to load it into the workbench. Look at the TDI row first: e′ separates grade 2 from normal when the inflow looks identical.</p>
+  <div class="grades" id="grades"></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>When the main algorithm does not apply</h2>
+  <p class="lede" style="margin-top:0">Find what breaks the physiology, then use the variables that still work.</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="tabpanel"></div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+  <div class="head" style="padding:0"><div><h2>Grade these six</h2><p class="lede" style="margin-top:0">Cases for the fellows. Answer, read why, then load any case into the workbench to see the path.</p></div><p class="score" id="score">0 of 6 answered</p></div>
+  <div class="cases" id="cases"></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Pearls and pitfalls</h2>
+  <ul class="pearls">
+    <li><b>Sample both annuli</b>A regional wall-motion abnormality at the sample site lowers e′. In LBBB or RV pacing, use lateral e′ and lateral E/e′.</li>
+    <li><b>E/e′ has a grey zone</b>Average 8–14 is indeterminate on its own. ≥ 14 is specific, not sensitive. It fails with MAC, mitral prostheses and constriction.</li>
+    <li><b>Constriction misleads</b>Annulus reversus (lateral e′ &lt; septal) and annulus paradoxus (preserved e′, low E/e′ despite high LAP). Medial e′ &gt; 7 cm/s favours constriction over restriction.</li>
+    <li><b>Get the whole TR envelope</b>Use several windows and agitated saline if the jet is faint. Do not measure blooming artefact. Lung or pulmonary vascular disease raises TR without a raised LAP.</li>
+    <li><b>A big LA is not always LAP</b>Athletes, anaemia, high output, AF and mitral disease enlarge the LA. LAVi tracks long-term exposure, not today's pressure.</li>
+    <li><b>LARS: two cut-offs</b>≥ 23% is normal; ≤ 18% supports elevated LAP. Use LA-focused views and R-wave gating, and do not use it with significant MR or after ablation.</li>
+    <li><b>Fusion at fast heart rates</b>If E velocity at the start of A is &gt; 20 cm/s, A is inflated and E/A is unreliable.</li>
+    <li><b>Grade 1 is not "fine"</b>Resting LAP is normal by definition. In exertional dyspnoea, a diastolic stress test is positive with average E/e′ ≥ 14 (or septal ≥ 15) plus TR ≥ 3.2 m/s.</li>
+    <li><b>Indeterminate is an answer</b>If the data conflict and supplementary measures are missing, say so, and report the LAP conclusion separately from the grade.</li>
+  </ul>
+  <p class="ref">Source: Nagueh SF, et al. Recommendations for the Evaluation of LV Diastolic Function by Echocardiography and for HFpEF Diagnosis: An Update From the ASE. J Am Soc Echocardiogr, July 2025 (Figure 3 and special-population sections). The Doppler traces are schematic and redrawn from your values; they are not real recordings. For teaching, not for clinical decisions on their own.</p>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const f1=x=>(Math.round(x*10)/10).toString();
+const PRE={
+  normal:{E:80,A:55,es:10,el:13,tr:2.2,trna:false,rap:'',lars:38,pv:'',lavi:26,ivrt:''},
+  g1:{E:55,A:85,es:5,el:7,tr:2.3,trna:false,rap:'',lars:28,pv:'',lavi:30,ivrt:''},
+  g2:{E:85,A:75,es:5,el:8,tr:2.5,trna:false,rap:'',lars:15,pv:'',lavi:38,ivrt:''},
+  g3:{E:110,A:45,es:4,el:6,tr:3.1,trna:false,rap:'',lars:10,pv:0.5,lavi:48,ivrt:60}
+};
+let S={...PRE.g2};
+const SL={
+  inflow:[["E","E velocity","cm/s",20,160,1],["A","A velocity","cm/s",15,140,1]],
+  tdi:[["es","Septal e′","cm/s",2,16,0.5],["el","Lateral e′","cm/s",2,20,0.5]],
+  tr:[["tr","Peak TR velocity","m/s",1.5,4.5,0.1]]
+};
+for(const g in SL){$('#g-'+g).innerHTML=SL[g].map(([k,l,u,mi,ma,st])=>`<div class="row"><label for="r-${k}">${l}</label><output id="o-${k}"></output><input type="range" id="r-${k}" min="${mi}" max="${ma}" step="${st}"></div>`).join('')}
+const sliders=Object.values(SL).flat();
+function toForm(){
+  sliders.forEach(([k,,u])=>{$('#r-'+k).value=S[k];$('#o-'+k).textContent=S[k]+' '+u});
+  $('#trna').checked=S.trna;$('#rap').value=S.rap;['lars','pv','lavi','ivrt'].forEach(k=>$('#'+k).value=S[k]);
+  $('#r-tr').disabled=S.trna;
+}
+function fromForm(){
+  sliders.forEach(([k,,u])=>{S[k]=+$('#r-'+k).value;$('#o-'+k).textContent=S[k]+' '+u});
+  S.trna=$('#trna').checked;S.rap=$('#rap').value;['lars','pv','lavi','ivrt'].forEach(k=>S[k]=$('#'+k).value);
+  $('#r-tr').disabled=S.trna;
+}
+
+function evaluate(p){
+  const avg=(p.es+p.el)/2,EA=p.E/p.A,eeS=p.E/p.es,eeL=p.E/p.el,eeA=p.E/avg;
+  const eRed=p.es<=6||p.el<=7||avg<=6.5;
+  const eeHigh=eeS>=15||eeL>=13||eeA>=14;
+  const rap=p.rap===''?null:+p.rap,pasp=(!p.trna&&rap!=null)?4*p.tr*p.tr+rap:null;
+  const trHigh=!p.trna&&(pasp!=null?pasp>=35:p.tr>=2.8);
+  const n=eRed+eeHigh+trHigh,path=['n-primary'];
+  const sup=[['LARS ≤ 18%',p.lars,v=>v<=18],['PV S/D ≤ 0.67',p.pv,v=>v<=0.67],['LAVi > 34',p.lavi,v=>v>34],['IVRT ≤ 70 ms',p.ivrt,v=>v<=70]].map(([l,v,t])=>({l,has:v!==''&&v!=null,pos:v!==''&&v!=null&&t(+v)}));
+  let lap,grade,why,cls;
+  const byEA=()=>{path.push('n-lapup');if(EA>=2){path.push('o-g3');grade='Grade 3';why+=' E/A ≥ 2, so grade 3 (restrictive filling).'}else{path.push('o-g2');grade='Grade 2';why+=' E/A < 2, so grade 2 (pseudonormal filling).'}lap='up'};
+  const supp=()=>{path.push('n-supp');const have=sup.filter(s=>s.has);
+    if(!have.length){path.push('o-ind');lap='ind';grade='Indeterminate';why+=' No supplementary variable entered, so LAP cannot be settled. Add LARS, PV S/D, LAVi or IVRT, or use the supplemental methods.';return}
+    const pos=have.filter(s=>s.pos);
+    if(pos.length){path.push('s-pos');why+=' Supplementary positive: '+pos.map(s=>s.l).join(', ')+'.';byEA()}
+    else{path.push('s-none');lap='ok';if(eRed){path.push('o-g1');grade='Grade 1';why+=' No supplementary variable is positive, so LAP is normal with impaired relaxation.'}else{path.push('o-normal');grade='Normal diastolic function';why+=' No supplementary variable is positive, so LAP is normal.'}}};
+  if(n===0){path.push('b-none','o-normal');lap='ok';grade='Normal diastolic function';why='e′, E/e′ and TR are all normal.'}
+  else if(n===3){path.push('b-all');why='Reduced e′, raised E/e′ and raised '+(pasp!=null?'PASP':'TR velocity')+' together mean elevated LAP.';byEA()}
+  else if(eRed&&n===1){path.push('b-e');why='Only e′ is reduced.';
+    if(EA<=0.8){path.push('n-ea08','o-g1');lap='ok';grade='Grade 1';why+=' E/A ≤ 0.8 confirms impaired relaxation with normal LAP.'}
+    else{path.push('n-eagt');why+=' E/A > 0.8, so LAP could be raised.';supp()}}
+  else{path.push('b-some');const ab=[eRed&&'e′',eeHigh&&'E/e′',trHigh&&(pasp!=null?'PASP':'TR')].filter(Boolean);why='Discordant primary variables ('+ab.join(' and ')+' abnormal).';supp()}
+  if(p.trna)why+=' TR was not recordable, so it counted as normal: interpret with care.';
+  return{avg,EA,eeS,eeL,eeA,pasp,eRed,eeHigh,trHigh,lap,grade,why,path,sup};
+}
+
+const UP={'b-all':'up','n-lapup':'up','s-pos':'up','o-g2':'up','o-g3':'up','n-eagt':'ind','n-supp':'ind','b-some':'ind','o-ind':'ind','o-normal':'ok','o-g1':'ok','s-none':'ok','b-none':'ok','n-ea08':'ok','b-e':'ok'};
+function render(){
+  const r=evaluate(S),v=$('#verdict');
+  v.className='verdict '+r.lap;
+  const lapTxt=r.lap==='up'?'Elevated LAP':r.lap==='ok'?'Normal LAP':'LAP undetermined';
+  const nb=(val,lab,bad)=>`<div class="num${bad?' bad':''}"><b>${val}</b><span>${lab}</span></div>`;
+  v.innerHTML=`<div class="big">${r.grade}</div><p class="why"><b>${lapTxt}.</b> ${r.why}</p><div class="nums">${nb(f1(r.avg),'average e′, cm/s',r.eRed)}${nb(f1(r.eeA),'average E/e′',r.eeA>=14)}${nb(f1(r.eeS),'septal E/e′',r.eeS>=15)}${nb(f1(r.eeL),'lateral E/e′',r.eeL>=13)}${nb(r.EA.toFixed(2),'E/A',r.EA>=2)}${r.pasp!=null?nb(Math.round(r.pasp),'PASP, mmHg',r.pasp>=35):nb(S.trna?'n/a':f1(S.tr),'TR, m/s',r.trHigh)}</div>`;
+  document.querySelectorAll('.node').forEach(n=>{n.classList.remove('on','up','ok','ind');n.querySelector('.step').textContent=''});
+  r.path.forEach((id,i)=>{const n=document.getElementById(id);n.classList.add('on');if(UP[id])n.classList.add(UP[id]);n.querySelector('.step').textContent=i+1});
+  const chip=(t,bad,na)=>`<span class="chip ${na?'na':bad?'bad':'good'}">${t}</span>`;
+  $('#chips').innerHTML=chip('e′ '+(r.eRed?'reduced':'normal'),r.eRed)+chip('E/e′ '+(r.eeHigh?'raised':'normal'),r.eeHigh)+chip(S.trna?'TR not recordable':(r.pasp!=null?'PASP ':'TR ')+(r.trHigh?'raised':'normal'),r.trHigh,S.trna);
+  $('#suppchips').innerHTML=r.sup.map(s=>chip(s.l+(s.has?(s.pos?' yes':' no'):' —'),s.pos,!s.has)).join('');
+  document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',String(Object.keys(PRE[b.dataset.p]).every(k=>String(PRE[b.dataset.p][k])===String(S[k])))));
+  drawEcho($('#echo'),S,false);
+}
+
+let uid=0;
+function drawEcho(svg,p,mini){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const id=svg.dataset.u||(svg.dataset.u='u'+(uid++));
+  const L=mini?6:12,R=mini?6:44,T0=300,T1=2300,X=t=>L+(t-T0)/(T1-T0)*(W-L-R);
+  const ecgH=mini?0:H*0.13,mTop=ecgH+(mini?6:22),mBot=mini?H*0.58:H*0.6,tTop=mBot+(mini?6:20),tBot=H-(mini?6:14);
+  const mBase=mBot,mK=(mBot-mTop)/150;
+  const tBase=tTop+(tBot-tTop)*0.3,tK=(tBot-tBase)*0.92/20;
+  const EA=p.E/p.A,DT=EA>=2?140:EA<=0.8?250:190,ap=p.es>7?9:6;
+  const mitral=t=>{const m=((t%1000)+1000)%1000,e0=420,ep=510,ee=Math.min(ep+DT,815);
+    if(m>=e0&&m<ep)return p.E*Math.sin((m-e0)/(ep-e0)*Math.PI/2);
+    if(m>=ep&&m<ee)return Math.max(0,p.E*(1-(m-ep)/DT));
+    if(m>=830&&m<880)return p.A*Math.sin((m-830)/50*Math.PI/2);
+    if(m>=880&&m<965)return p.A*(1-(m-880)/85);return 0};
+  const tdi=t=>{const m=((t%1000)+1000)%1000;
+    if(m>=80&&m<300)return 8*Math.sin((m-80)/220*Math.PI);
+    if(m>=405&&m<455)return -p.es*Math.sin((m-405)/50*Math.PI/2);
+    if(m>=455&&m<560)return -p.es*(1-(m-455)/105);
+    if(m>=840&&m<885)return -ap*Math.sin((m-840)/45*Math.PI/2);
+    if(m>=885&&m<965)return -ap*(1-(m-885)/80);return 0};
+  const poly=(fn,base,k)=>{let d=`M${X(T0)},${base}`;for(let t=T0;t<=T1;t+=4)d+=`L${X(t).toFixed(1)},${(base-fn(t)*k).toFixed(1)}`;return d+`L${X(T1)},${base}Z`};
+  let s=1234567;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  let dots='';for(let i=0;i<70;i++)dots+=`<rect x="${(rnd()*36).toFixed(1)}" y="${(rnd()*36).toFixed(1)}" width="1.6" height="1.6" fill="#fff" opacity="${(0.25+rnd()*0.75).toFixed(2)}"/>`;
+  const mp=poly(mitral,mBase,mK),tp=poly(tdi,tBase,tK);
+  let out=`<defs><pattern id="${id}" width="36" height="36" patternUnits="userSpaceOnUse">${dots}</pattern></defs>`;
+  out+=`<line x1="${L}" x2="${W-R}" y1="${mBase}" y2="${mBase}" stroke="#4a5562"/><line x1="${L}" x2="${W-R}" y1="${tBase}" y2="${tBase}" stroke="#4a5562"/>`;
+  out+=`<path d="${mp}" fill="rgba(255,255,255,.14)"/><path d="${mp}" fill="url(#${id})"/><path d="${mp}" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.1"/>`;
+  out+=`<path d="${tp}" fill="rgba(255,255,255,.14)"/><path d="${tp}" fill="url(#${id})"/><path d="${tp}" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.1"/>`;
+  if(!mini){
+    const ecg=t=>{const m=((t%1000)+1000)%1000,d=m>=980?m-1000:m;
+      if(d>=-20&&d<-8)return -0.12*Math.sin((d+20)/12*Math.PI);
+      if(d>=-8&&d<8)return 1-Math.abs(d)/8;
+      if(d>=8&&d<24)return -0.25*Math.sin((d-8)/16*Math.PI);
+      if(m>=240&&m<400)return 0.22*Math.sin((m-240)/160*Math.PI);
+      if(m>=760&&m<860)return 0.12*Math.sin((m-760)/100*Math.PI);return 0};
+    const eb=ecgH*0.78,ek=ecgH*0.62;let ed=`M${X(T0)},${eb}`;for(let t=T0;t<=T1;t+=2)ed+=`L${X(t).toFixed(1)},${(eb-ecg(t)*ek).toFixed(1)}`;
+    out+=`<path d="${ed}" fill="none" stroke="#3ddc84" stroke-width="1.4"/>`;
+    const tx=(x,y,t,c,a)=>`<text x="${x}" y="${y}" fill="${c||'#8fa0b3'}" font-family="IBM Plex Mono,monospace" font-size="${a||12}">${t}</text>`;
+    [0,50,100,150].forEach(v=>{const y=mBase-v*mK;out+=`<line x1="${W-R}" x2="${W-R+5}" y1="${y}" y2="${y}" stroke="#4a5562"/>`+tx(W-R+8,y+4,v)});
+    [10,0,-10,-20].forEach(v=>{const y=tBase-v*tK;out+=`<line x1="${W-R}" x2="${W-R+5}" y1="${y}" y2="${y}" stroke="#4a5562"/>`+tx(W-R+8,y+4,v)});
+    out+=tx(L+4,mTop+2,'PW · mitral inflow')+tx(L+4,tTop+4,'TDI · septal annulus')+tx(W-R-58,14,'HR 60','#3ddc84');
+    const cal=(t,v,base,k,lab,below)=>{const x=X(t),y=base-v*k;return `<path d="M${x-5},${y}h10M${x},${y-5}v10" stroke="#ffd23f" stroke-width="1.5"/>`+tx(x+7,below?y+16:y-6,lab,'#ffd23f',13)};
+    out+=cal(1510,p.E,mBase,mK,'E '+p.E)+cal(1880,p.A,mBase,mK,'A '+p.A)+cal(1455,-p.es,tBase,tK,'e′ '+p.es,true)+cal(1885,-ap,tBase,tK,'a′',true);
+    out+=tx(L+4,H-4,'lateral e′ '+p.el+' cm/s · schematic','#8fa0b3',11);
+  }
+  svg.innerHTML=out;
+}
+
+const GR=[['normal','Normal','e′ brisk, E/e′ low. E/A > 1 in the young; nearer 1 with age.'],['g1','Grade 1 · impaired relaxation','e′ low, E/A ≤ 0.8, long DT. LAP normal at rest.'],['g2','Grade 2 · pseudonormal','Inflow looks normal, but e′ is low and E/e′ or LARS gives it away.'],['g3','Grade 3 · restrictive','E/A ≥ 2, short DT, low e′ and high E/e′. Worst prognosis.']];
+$('#grades').innerHTML=GR.map(([k,t,d])=>`<button class="grade" data-load="${k}"><div class="mini"><svg data-mini="${k}" aria-hidden="true"></svg></div><div class="t"><h3>${t}</h3><p>${d}</p></div></button>`).join('');
+
+const TABS=[
+ ['AF','Atrial fibrillation','Average at least five beats near the mean heart rate. No grade is assigned; only LAP is estimated.',[['Mitral E velocity','≥ 100 cm/s'],['Septal E/e′','> 11'],['TR velocity or PASP','> 2.8 m/s or > 35 mmHg'],['Deceleration time','≤ 160 ms'],['Decision','≥ 3 abnormal: elevated LAP · ≤ 1: normal · exactly 2: secondary criteria'],['Secondary (if 2)','LARS < 18%, PV S/D < 1, BMI > 30. Two or more: elevated; none: normal; one or unavailable: indeterminate']]],
+ ['MAC','Moderate–severe MAC','A rigid annulus lowers e′ and a smaller orifice raises E, so E/e′ is falsely high from both sides.',[['E/A < 0.8','Normal LAP'],['E/A > 1.8','Elevated LAP'],['E/A 0.8–1.8, IVRT < 80 ms','Elevated LAP'],['E/A 0.8–1.8, IVRT ≥ 80 ms','Normal LAP']]],
+ ['PH','Pulmonary hypertension','Is it pre- or post-capillary? Septal e′ is unreliable with RV pressure load, so use lateral E/e′.',[['E/A ≤ 0.8 and E ≤ 50 cm/s','Pre-capillary, normal LAP'],['E/A ≥ 2 with reduced e′','Post-capillary, elevated LAP'],['Intermediate E/A, LARS > 18%','Normal LAP'],['Intermediate E/A, LARS ≤ 18%','Elevated LAP'],['No LARS: lateral E/e′','< 8 normal · > 13 elevated · 8–13 indeterminate']]],
+ ['HTX','Heart transplant','Denervation, a small stiff surgical LA and fusion make E/A and PV S/D unreliable.',[['Average E/e′ < 7','Normal LAP'],['Average E/e′ > 14','Elevated LAP'],['E/e′ 7–14, E/SRIVR ≤ 200 cm','Normal LAP'],['E/e′ 7–14, E/SRIVR > 200 cm','Elevated LAP'],['No E/SRIVR','TR ≤ 2.8 m/s normal, > 2.8 elevated']]],
+ ['MV','Mitral stenosis or MR','Use the valve-specific indicators, not the MAC pathway.',[['MS','IVRT < 60 ms; A velocity > 1.5 m/s; IVRT/TE–e′ < 4.2'],['MR','IVRT < 60 ms; Ar–A ≥ 30 ms; IVRT/TE–e′ < 5.6'],['E/e′ in MR','Not useful in primary MR with normal EF; correlates in secondary MR with low EF'],['LARS in MR','Not used: no consistent relation to LAP']]],
+ ['BBB','LBBB or RV pacing','Septal dyssynchrony lowers septal e′.',[['Use','Lateral e′ and lateral E/e′, TR velocity, LA volume and strain'],['Avoid','Septal and average E/e′']]]
+];
+let tab=0;
+function renderTab(){
+  $('#tabs').innerHTML=TABS.map((t,i)=>`<button class="pill" role="tab" aria-selected="${i===tab}" aria-pressed="${i===tab}" data-tab="${i}">${t[1]}</button>`).join('');
+  const t=TABS[tab];
+  $('#tabpanel').innerHTML=`<div class="two"><div><h3>${t[1]}</h3><p style="margin-top:6px">${t[2]}</p></div><div class="scroll"><table><tbody>${t[3].map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
+const OPTS=['Normal DF','Grade 1','Grade 2','Grade 3','Elevated LAP, no grade'];
+const CASES=[
+ {t:'68-year-old woman, hypertension, dyspnoea climbing stairs. LVEF 62%.',m:'E 60 · A 90 · septal e′ 5 · lateral e′ 7 · TR 2.4 m/s · LARS 27%',a:1,load:{E:60,A:90,es:5,el:7,tr:2.4,trna:false,rap:'',lars:27,pv:'',lavi:31,ivrt:''},x:'Only e′ is reduced (average 6) and E/A is 0.67: grade 1 with normal resting LAP. Her symptom is exertional, so this is exactly when to ask for a diastolic exercise echo.'},
+ {t:'72-year-old man, ischaemic cardiomyopathy, LVEF 30%, orthopnoea.',m:'E 105 · A 40 · septal e′ 4 · lateral e′ 5.5 · TR 3.2 m/s',a:3,load:{E:105,A:40,es:4,el:5.5,tr:3.2,trna:false,rap:'',lars:9,pv:0.5,lavi:52,ivrt:55},x:'All three primary variables are abnormal (average E/e′ 22), so LAP is elevated. E/A 2.6 makes it grade 3.'},
+ {t:'61-year-old woman with diabetes, LVEF 58%. Inflow "looks normal".',m:'E 88 · A 78 · septal e′ 5.5 · lateral e′ 8.5 · TR 2.6 m/s · LARS 16% · LAVi 38',a:2,load:{E:88,A:78,es:5.5,el:8.5,tr:2.6,trna:false,rap:'',lars:16,pv:'',lavi:38,ivrt:''},x:'e′ is reduced and septal E/e′ is 16: two abnormal, so go to supplementary. LARS ≤ 18% and LAVi > 34 are positive: elevated LAP, E/A 1.13, grade 2. The pseudonormal inflow is the trap.'},
+ {t:'34-year-old competitive rower, routine screening.',m:'E 92 · A 44 · septal e′ 12 · lateral e′ 16 · TR 2.4 m/s · LAVi 37',a:0,load:{E:92,A:44,es:12,el:16,tr:2.4,trna:false,rap:'',lars:40,pv:'',lavi:37,ivrt:''},x:'E/A is 2.1, but e′, E/e′ and TR are all normal, so the algorithm stops at "all normal". E/A ≥ 2 only grades a patient once LAP is already shown to be raised. The large LA is athletic.'},
+ {t:'70-year-old woman in AF, rate 82, breathless.',m:'E 112 · septal e′ 7 · TR 3.0 m/s · DT 150 ms (5-beat averages)',a:4,load:null,x:'Use the AF pathway, not Figure 3. E ≥ 100, septal E/e′ 16 > 11, TR > 2.8 and DT ≤ 160: four of four abnormal, so LAP is elevated. Diastolic function is not graded in AF.'},
+ {t:'58-year-old man with COPD, LVEF 60%.',m:'E 70 · A 60 · septal e′ 7 · lateral e′ 9 · TR 3.0 m/s · LARS 31% · PV S/D 1.4 · LAVi 27',a:0,load:{E:70,A:60,es:7,el:9,tr:3.0,trna:false,rap:'',lars:31,pv:1.4,lavi:27,ivrt:''},x:'TR alone is raised, so check supplementary: none is positive. LAP is normal with normal e′: normal diastolic function. Isolated high TR points to pre-capillary PH from lung disease, where the PH pathway applies.'}
+];
+const ans={};
+function renderCases(){
+  $('#cases').innerHTML=CASES.map((c,i)=>{const a=ans[i];return `<article class="case"><h3>Case ${i+1}</h3><p style="margin:0">${c.t}</p><p class="meas" style="margin:0">${c.m}</p><div class="opts">${OPTS.map((o,j)=>`<button data-c="${i}" data-o="${j}" class="${a==null?'':j===c.a?'right':j===a?'wrong':''}">${o}</button>`).join('')}</div>${a==null?'':`<p class="fb${a===c.a?'':' bad'}"><b>${a===c.a?'Correct.':'Answer: '+OPTS[c.a]+'.'}</b> ${c.x}</p>`}${c.load?`<button class="link" data-case="${i}">Load into the workbench</button>`:''}</article>`}).join('');
+  const n=Object.keys(ans).length,ok=Object.keys(ans).filter(i=>ans[i]===CASES[i].a).length;
+  $('#score').textContent=n?`${ok} of ${n} correct`:'0 of 6 answered';
+}
+
+function load(p){S={...p};toForm();render();$('#bench').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+$('#form').addEventListener('input',()=>{fromForm();render()});
+$('#form').addEventListener('submit',e=>e.preventDefault());
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.p){S={...PRE[b.dataset.p]};toForm();render()}
+  else if(b.dataset.load)load(PRE[b.dataset.load]);
+  else if(b.dataset.tab!=null){tab=+b.dataset.tab;renderTab()}
+  else if(b.dataset.c!=null){ans[b.dataset.c]=+b.dataset.o;renderCases()}
+  else if(b.dataset.case!=null)load(CASES[b.dataset.case].load);
+});
+const drawAll=()=>{drawEcho($('#echo'),S,false);document.querySelectorAll('[data-mini]').forEach(s=>drawEcho(s,PRE[s.dataset.mini],true))};
+const ro=new ResizeObserver(drawAll);ro.observe($('#echo'));document.querySelectorAll('[data-mini]').forEach(s=>ro.observe(s));
+toForm();render();renderTab();renderCases();drawAll();
+}
+</script>
