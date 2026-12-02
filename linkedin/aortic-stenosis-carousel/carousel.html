@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Discordant AS Carousel</title>
+<style>
+  @page { size: 1080px 1350px; margin: 0; }
+  :root {
+    --navy: #0f1b2d;
+    --navy2: #17263d;
+    --ink: #eef2f7;
+    --muted: #9fb0c6;
+    --red: #e5484d;
+    --amber: #f5a524;
+    --teal: #2ec4b6;
+    --line: #2a3b55;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--navy); }
+  body { font-family: "Inter", sans-serif; color: var(--ink); }
+  .slide {
+    width: 1080px; height: 1350px; position: relative; overflow: hidden;
+    padding: 96px 88px 120px; display: flex; flex-direction: column;
+    background: radial-gradient(1200px 700px at 85% -10%, #1d3150 0%, var(--navy) 60%);
+    page-break-after: always; break-after: page;
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .tag { font-size: 26px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--red); margin-bottom: 36px; }
+  h1 { font-family: "Inter Display", "Inter", sans-serif; font-size: 92px; line-height: 1.02; font-weight: 800; letter-spacing: -.02em; }
+  h2 { font-family: "Inter Display", "Inter", sans-serif; font-size: 72px; line-height: 1.05; font-weight: 800; letter-spacing: -.015em; margin-bottom: 40px; }
+  p, li { font-size: 38px; line-height: 1.38; color: var(--ink); }
+  .muted { color: var(--muted); }
+  .red { color: var(--red); } .amber { color: var(--amber); } .teal { color: var(--teal); }
+  .footer {
+    position: absolute; left: 88px; right: 88px; bottom: 48px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 24px; color: var(--muted); border-top: 2px solid var(--line); padding-top: 22px;
+  }
+  .num { font-weight: 700; color: var(--ink); }
+  .card { background: var(--navy2); border: 2px solid var(--line); border-radius: 28px; padding: 34px 40px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .metric .k { font-size: 26px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+  .metric .v { font-size: 60px; font-weight: 800; margin-top: 8px; }
+  .metric .v small { font-size: 30px; font-weight: 600; color: var(--muted); }
+  .check { font-size: 30px; font-weight: 800; letter-spacing: .12em; color: var(--teal); text-transform: uppercase; margin-bottom: 24px; }
+  .bignum { font-size: 220px; font-weight: 800; line-height: .9; color: var(--teal); opacity: .14; position: absolute; right: 70px; top: 60px; }
+  .formula { font-family: "JetBrains Mono", monospace; font-size: 34px; line-height: 1.5; color: var(--ink); }
+  .pill { display: inline-block; padding: 10px 22px; border-radius: 999px; font-size: 26px; font-weight: 700; }
+  .swipe { margin-top: auto; font-size: 34px; font-weight: 700; color: var(--teal); }
+  ul.clean { list-style: none; }
+  ul.clean li { padding-left: 52px; position: relative; margin-bottom: 22px; }
+  ul.clean li::before { content: ""; position: absolute; left: 0; top: 16px; width: 22px; height: 22px; border-radius: 6px; background: var(--teal); }
+  .callout { border-left: 8px solid var(--red); padding: 8px 0 8px 32px; }
+  svg text { font-family: "Inter", sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- 1. COVER -->
+<section class="slide">
+  <div class="tag">Echo teaching case</div>
+  <h1>AVA <span class="red">0.8 cm²</span>.<br>Mean gradient <span class="amber" style="white-space:nowrap">28 mmHg</span>.</h1>
+  <p style="font-size:50px; line-height:1.25; margin-top:56px; font-weight:600;">Moderate or severe aortic stenosis?</p>
+  <p class="muted" style="margin-top:28px;">4 checks I teach fellows before anyone writes "moderate AS".</p>
+  <svg width="904" height="260" viewBox="0 0 904 260" style="margin-top:56px">
+    <!-- stylised CW Doppler envelope -->
+    <line x1="0" y1="40" x2="904" y2="40" stroke="#2a3b55" stroke-width="3"/>
+    <path d="M30 40 C 90 40, 110 230, 190 230 C 260 230, 290 40, 340 40" fill="#e5484d" fill-opacity=".18" stroke="#e5484d" stroke-width="5"/>
+    <path d="M330 40 C 390 40, 410 230, 490 230 C 560 230, 590 40, 640 40" fill="#e5484d" fill-opacity=".18" stroke="#e5484d" stroke-width="5"/>
+    <path d="M630 40 C 690 40, 710 230, 790 230 C 860 230, 880 40, 904 40" fill="#e5484d" fill-opacity=".18" stroke="#e5484d" stroke-width="5"/>
+    <text x="0" y="24" fill="#9fb0c6" font-size="22">CW Doppler, aortic valve</text>
+  </svg>
+  <div class="swipe">Swipe →</div>
+  <div class="footer"><span>Echo Teaching Series</span><span class="num">1 / 9</span></div>
+</section>
+
+<!-- 2. THE CASE -->
+<section class="slide">
+  <div class="tag">The case</div>
+  <h2 style="font-size:60px; margin-bottom:32px;">74-year-old woman, exertional breathlessness, systolic murmur</h2>
+  <div class="grid2">
+    <div class="card metric"><div class="k">LV</div><div class="v" style="font-size:44px;">Small, hypertrophied</div></div>
+    <div class="card metric"><div class="k">EF</div><div class="v teal">62<small> %</small></div></div>
+    <div class="card metric"><div class="k">Peak velocity</div><div class="v amber">3.6<small> m/s</small></div></div>
+    <div class="card metric"><div class="k">Mean gradient</div><div class="v amber">28<small> mmHg</small></div></div>
+    <div class="card metric" style="grid-column: span 2;"><div class="k">AVA (continuity)</div><div class="v red">0.8<small> cm²</small></div></div>
+  </div>
+  <div class="callout" style="margin-top:36px;">
+    <p>Draft report: <b>"Moderate AS."</b><br><span class="muted">A fellow asked: repeat the echo in a year?</span></p>
+  </div>
+  <div class="footer"><span>Echo Teaching Series</span><span class="num">2 / 9</span></div>
+</section>
+
+<!-- 3. THE TRAP -->
+<section class="slide">
+  <div class="tag">The trap</div>
+  <h2>Discordant grading</h2>
+  <p class="muted" style="margin-bottom:48px;">The two main criteria disagree.</p>
+  <svg width="904" height="460" viewBox="0 0 904 460">
+    <!-- AVA bar -->
+    <text x="0" y="40" fill="#eef2f7" font-size="34" font-weight="700">Valve area</text>
+    <rect x="0" y="64" width="904" height="56" rx="14" fill="#17263d" stroke="#2a3b55" stroke-width="2"/>
+    <rect x="0" y="64" width="452" height="56" rx="14" fill="#e5484d" fill-opacity=".85"/>
+    <text x="20" y="102" fill="#fff" font-size="26" font-weight="700">&lt; 1.0 cm² = severe</text>
+    <circle cx="362" cy="92" r="20" fill="#fff"/>
+    <text x="362" y="160" fill="#e5484d" font-size="30" font-weight="800" text-anchor="middle">0.8 → SEVERE</text>
+    <!-- Gradient bar -->
+    <text x="0" y="270" fill="#eef2f7" font-size="34" font-weight="700">Mean gradient</text>
+    <rect x="0" y="294" width="904" height="56" rx="14" fill="#17263d" stroke="#2a3b55" stroke-width="2"/>
+    <rect x="452" y="294" width="452" height="56" rx="14" fill="#e5484d" fill-opacity=".85"/>
+    <text x="884" y="332" fill="#fff" font-size="26" font-weight="700" text-anchor="end">≥ 40 mmHg = severe</text>
+    <circle cx="316" cy="322" r="20" fill="#fff"/>
+    <text x="316" y="392" fill="#f5a524" font-size="30" font-weight="800" text-anchor="middle">28 → MODERATE</text>
+  </svg>
+  <div class="card" style="margin-top:20px;">
+    <p>Either a <b>measurement is wrong</b>, or the valve is under <b>low flow</b>. Work it out in this order.</p>
+  </div>
+  <div class="footer"><span>Echo Teaching Series</span><span class="num">3 / 9</span></div>
+</section>
+
+<!-- 4. CHECK 1 -->
+<section class="slide">
+  <div class="bignum">1</div>
+  <div class="check">Check 1</div>
+  <h2>Re-measure the LVOT</h2>
+  <div class="card formula" style="margin-bottom:44px;">
+    AVA = <span class="teal">π × (D/2)²</span> × VTI<sub>LVOT</sub> ÷ VTI<sub>AV</sub>
+  </div>
+  <p>The diameter is <b>squared</b>, so small errors grow.</p>
+  <svg width="904" height="330" viewBox="0 0 904 330" style="margin-top:40px">
+    <circle cx="190" cy="150" r="110" fill="none" stroke="#9fb0c6" stroke-width="5" stroke-dasharray="10 8"/>
+    <line x1="80" y1="150" x2="300" y2="150" stroke="#9fb0c6" stroke-width="4"/>
+    <text x="190" y="135" fill="#eef2f7" font-size="34" font-weight="700" text-anchor="middle">20 mm</text>
+    <text x="190" y="310" fill="#9fb0c6" font-size="28" text-anchor="middle">measured</text>
+    <text x="452" y="165" fill="#eef2f7" font-size="60" font-weight="800" text-anchor="middle">vs</text>
+    <circle cx="714" cy="150" r="121" fill="#2ec4b6" fill-opacity=".12" stroke="#2ec4b6" stroke-width="5"/>
+    <line x1="593" y1="150" x2="835" y2="150" stroke="#2ec4b6" stroke-width="4"/>
+    <text x="714" y="135" fill="#2ec4b6" font-size="34" font-weight="700" text-anchor="middle">22 mm</text>
+    <text x="714" y="310" fill="#9fb0c6" font-size="28" text-anchor="middle">true</text>
+  </svg>
+  <p style="margin-top:24px;">A <b>2 mm</b> underestimate shrinks the AVA by <b class="red">close to 20%</b>.</p>
+  <div class="footer"><span>Echo Teaching Series</span><span class="num">4 / 9</span></div>
+</section>
+
+<!-- 5. CHECK 2 -->
+<section class="slide">
+  <div class="bignum">2</div>
+  <div class="check">Check 2</div>
+  <h2>Calculate the stroke volume index</h2>
+  <div class="card formula" style="margin-bottom:56px;">
+    SVi = (LVOT area × VTI<sub>LVOT</sub>) ÷ BSA
+  </div>
+  <svg width="904" height="300" viewBox="0 0 904 300">
+    <rect x="0" y="80" width="904" height="70" rx="18" fill="#17263d" stroke="#2a3b55" stroke-width="2"/>
+    <rect x="0" y="80" width="452" height="70" rx="18" fill="#f5a524" fill-opacity=".8"/>
+    <rect x="452" y="80" width="452" height="70" rx="18" fill="#2ec4b6" fill-opacity=".55"/>
+    <text x="226" y="126" fill="#0f1b2d" font-size="30" font-weight="800" text-anchor="middle">LOW FLOW</text>
+    <text x="678" y="126" fill="#0f1b2d" font-size="30" font-weight="800" text-anchor="middle">NORMAL FLOW</text>
+    <line x1="452" y1="60" x2="452" y2="170" stroke="#eef2f7" stroke-width="4"/>
+    <text x="452" y="45" fill="#eef2f7" font-size="30" font-weight="700" text-anchor="middle">35 mL/m²</text>
+    <polygon points="374,170 354,200 394,200" fill="#e5484d"/>
+    <text x="374" y="250" fill="#e5484d" font-size="40" font-weight="800" text-anchor="middle">Her SVi: 29</text>
+  </svg>
+  <p style="margin-top:28px;">A tight valve under low flow <b>cannot generate a "severe" gradient</b>. The gradient underestimates severity.</p>
+  <div class="footer"><span>Echo Teaching Series</span><span class="num">5 / 9</span></div>
+</section>
+
+<!-- 6. CHECK 3 -->
+<section class="slide">
+  <div class="bignum">3</div>
+  <div class="check">Check 3</div>
+  <h2>Interrogate from every window</h2>
+  <p class="muted" style="margin-bottom:44px;">An off-axis jet underestimates velocity. Use the standalone (Pedoff) probe.</p>
+  <div class="grid2">
+    <div class="card metric"><div class="k">Apical 5-ch / 3-ch</div><div class="v" style="font-size:52px;">3.6<small> m/s</small></div></div>
+    <div class="card metric"><div class="k">Right parasternal</div><div class="v teal" style="font-size:52px;">3.7<small> m/s</small></div></div>
+    <div class="card metric"><div class="k">Suprasternal</div><div class="v" style="font-size:52px;">3.5<small> m/s</small></div></div>
+    <div class="card metric"><div class="k">Subcostal</div><div class="v" style="font-size:52px;">3.4<small> m/s</small></div></div>
+  </div>
+  <div class="callout" style="margin-top:52px; border-left-color: var(--teal);">
+    <p>Best Vmax was <b>3.7 m/s</b>. We had not missed the true jet, so the low gradient was real.</p>
+  </div>
+  <div class="footer"><span>Echo Teaching Series</span><span class="num">6 / 9</span></div>
+</section>
+
+<!-- 7. CHECK 4 -->
+<section class="slide">
+  <div class="bignum">4</div>
+  <div class="check">Check 4</div>
+  <h2>Still unsure? CT calcium score</h2>
+  <p class="muted" style="margin-bottom:40px;">Flow-independent. Thresholds for severe AS:</p>
+  <div class="grid2" style="margin-bottom:56px;">
+    <div class="card metric"><div class="k">Women</div><div class="v" style="font-size:44px; white-space:nowrap;">≥ 1,200–1,300<small> AU</small></div></div>
+    <div class="card metric"><div class="k">Men</div><div class="v" style="font-size:44px;">≥ 2,000<small> AU</small></div></div>
+  </div>
+  <svg width="904" height="220" viewBox="0 0 904 220">
+    <rect x="0" y="70" width="904" height="64" rx="16" fill="#17263d" stroke="#2a3b55" stroke-width="2"/>
+    <rect x="0" y="70" width="452" height="64" rx="16" fill="#9fb0c6" fill-opacity=".25"/>
+    <rect x="452" y="70" width="452" height="64" rx="16" fill="#e5484d" fill-opacity=".75"/>
+    <text x="678" y="113" fill="#fff" font-size="28" font-weight="800" text-anchor="middle">SEVERE (women)</text>
+    <line x1="452" y1="50" x2="452" y2="154" stroke="#eef2f7" stroke-width="4"/>
+    <text x="452" y="38" fill="#eef2f7" font-size="26" font-weight="700" text-anchor="middle">~1,200–1,300</text>
+    <polygon points="690,154 670,184 710,184" fill="#e5484d"/>
+    <text x="690" y="215" fill="#e5484d" font-size="36" font-weight="800" text-anchor="middle">Hers: 1,850 AU</text>
+  </svg>
+  <p class="muted" style="margin-top:28px; font-size:28px;">ESC 2021 uses ≥1,200 AU in women; ACC/AHA uses ≥1,300 AU.</p>
+  <div class="footer"><span>Echo Teaching Series</span><span class="num">7 / 9</span></div>
+</section>
+
+<!-- 8. DIAGNOSIS -->
+<section class="slide">
+  <div class="tag">The diagnosis</div>
+  <h2>Paradoxical low-flow, low-gradient <span class="red">severe</span> AS</h2>
+  <ul class="clean" style="margin-top:16px;">
+    <li>AVA &lt; 1.0 cm² <span class="muted">(0.8)</span></li>
+    <li>Mean gradient &lt; 40 mmHg <span class="muted">(28)</span></li>
+    <li>Preserved EF ≥ 50% <span class="muted">(62%)</span></li>
+    <li>Low flow: SVi &lt; 35 mL/m² <span class="muted">(29)</span></li>
+    <li>Confirmed by CT calcium score <span class="muted">(1,850 AU)</span></li>
+  </ul>
+  <div class="card" style="margin-top:36px; border-color: var(--teal);">
+    <p>Referred to the <b class="teal">heart team</b> and accepted for intervention, instead of a repeat echo in a year.</p>
+  </div>
+  <div class="footer"><span>Echo Teaching Series</span><span class="num">8 / 9</span></div>
+</section>
+
+<!-- 9. TAKEAWAY + CTA -->
+<section class="slide">
+  <div class="tag">Take-home</div>
+  <h1 style="font-size:78px;">Small, thick, hyperdynamic LV + discordant numbers?</h1>
+  <p style="font-size:56px; font-weight:800; margin-top:40px;" class="teal">Check the SVi before you write "moderate".</p>
+  <div class="card" style="margin-top:64px;">
+    <p style="font-size:34px;"><b>1</b> LVOT &nbsp;·&nbsp; <b>2</b> SVi &nbsp;·&nbsp; <b>3</b> All windows &nbsp;·&nbsp; <b>4</b> CT calcium</p>
+  </div>
+  <p style="margin-top:auto; font-size:40px; font-weight:700;">Save this for your next valve list.</p>
+  <p class="muted" style="margin-top:12px;">Fellows: which step do you skip most often?</p>
+  <div class="footer"><span>Echo Teaching Series</span><span class="num">9 / 9</span></div>
+</section>
+
+</body>
+</html>
