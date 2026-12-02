@@ -762,7 +762,7 @@ def scene5(t):
         return Image.blend(pg, scene5_aerial(t), ease(prog(t, 49.8, 50.4)))
     return scene5_aerial(t)
 
-def scene5_aerial(t):
+def scene5_aerial(t, logo=True):
     # aerial rise over the fields
     q = ease_io3(prog(t, 49.8, 53.8))
     N = FIELDS.width
@@ -793,7 +793,7 @@ def scene5_aerial(t):
         d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 220, 130, a))
     # logo
     la = ease(prog(t, 52.6, 54.2))
-    if la > 0:
+    if logo and la > 0:
         sc = lerp(0.82, 0.62, ease_io3(prog(t, 52.6, 56)))
         glow = Image.new('RGBA', LOGO_GLOW.size, (255, 200, 90, 0)); glow.putalpha(LOGO_GLOW.point(lambda v: int(v * 0.8 * la)))
         paste_c(img, glow, OW / 2, OH * 0.44, 1.0, sc)
