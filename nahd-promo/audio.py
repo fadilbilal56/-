@@ -189,7 +189,7 @@ for b in range(nb):
     bass = (np.sin(2 * np.pi * bf * bt) + 0.35 * np.sin(4 * np.pi * bf * bt)) * env_adsr(BEAT * 0.9, 0.01, 0.15)
     add(bass, t0, 0.28 * intensity)
 # shot-cut accents on the scene-4 edits
-for c in (36.8, 38.6, 41.4, 43.0, 45.4):
+for c in (36.0, 38.6, 40.6, 42.6, 44.0, 45.6):
     add(TK[:SR // 2], c, 0.3)
 # build-up: snare roll + riser 54.5 -> 57
 for k in range(40):

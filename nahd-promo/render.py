@@ -502,7 +502,34 @@ def shot_coffee(t, t0):
     out = finish(img)
     return grade(out, sat=1.2, contrast=1.05)
 
-def shot_page(t, t0, t1, src_box_from, src_box_to):
+PAGE_CANVAS = None; PC_OFF = (1650, 170)
+def build_page_canvas():
+    cw, ch = 5200, 2900
+    bg = radial(cw, ch, TEAL_L, TEAL_D, 1.2).convert('RGBA')
+    sh = Image.new('RGBA', (PAGE.width + 300, PAGE.height + 300), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rectangle([150, 175, PAGE.width + 150, PAGE.height + 175], fill=(0, 0, 0, 150))
+    bg.alpha_composite(sh.filter(ImageFilter.GaussianBlur(45)), (PC_OFF[0] - 150, PC_OFF[1] - 150))
+    bg = bg.convert('RGB'); bg.paste(PAGE, PC_OFF)
+    return bg
+
+def page_cam(box):
+    """box = (x0, y0, x1) in page coords; returns 16:9 view."""
+    x0, y0, x1 = box
+    w = x1 - x0; h = w * OH / OW
+    ox, oy = PC_OFF
+    return PAGE_CANVAS.crop((int(x0 + ox), int(y0 + oy), int(x1 + ox), int(y0 + oy + h))).resize((OW, OH), Image.BICUBIC)
+
+def shot_page(t, t0, t1, box_from, box_to):
+    q = ease_io3(prog(t, t0, t1))
+    return grade(page_cam([lerp(a, b, q) for a, b in zip(box_from, box_to)]), sat=1.08, contrast=1.04)
+
+FULL_PAGE = (-1400, -110, 3300)          # whole page in frame
+HEAD_BOX = (20, 1080, 1880)              # gate bottom + headline
+QUOTE_L = (20, 1380, 1000)               # left photos + quotes
+QUOTE_R = (900, 1380, 1880)              # right photos + quotes
+GATE_BOX = (60, 250, 1580)
+
+def shot_page_old(t, t0, t1, src_box_from, src_box_to):
     q = ease_io3(prog(t, t0, t1))
     bg = radial(OW, OH, TEAL_L, TEAL_D, 1.2)
     b = [lerp(a, c, q) for a, c in zip(src_box_from, src_box_to)]
@@ -662,16 +689,18 @@ def shot_map(t, t0, t1):
     paste_c(out, text_img('ولاية الجزيرة', 64, GOLD + (255,), 900), OW * 0.18, OH * 0.12, clamp(q * 3))
     return out.convert('RGB')
 
+CUTS = (36.0, 38.6, 40.6, 42.6, 44.0, 45.6)
 def scene4(t):
-    if t < 36.8: out = shot_coffee(t, 34.0)
-    elif t < 38.6: out = shot_page(t, 36.8, 38.6, (0, 0, 1903, 2560), (40, 1150, 1860, 1400))
-    elif t < 41.4: out = shot_canal(t, 38.6)
-    elif t < 43.0: out = shot_gate(t, 41.4, 43.0)
-    elif t < 45.4: out = shot_newsroom(t, 43.0)
-    else: out = shot_map(t, 45.4, 48.0)
+    if t < 36.0: out = shot_coffee(t, 34.0)
+    elif t < 38.6: out = shot_page(t, 36.0, 38.6, FULL_PAGE, HEAD_BOX)        # the page itself
+    elif t < 40.6: out = shot_canal(t, 38.6)
+    elif t < 42.6: out = shot_page(t, 40.6, 42.6, QUOTE_L, QUOTE_R)           # voices from the report
+    elif t < 44.0: out = shot_gate(t, 42.6, 44.0)
+    elif t < 45.6: out = shot_newsroom(t, 44.0)
+    else: out = shot_map(t, 45.6, 48.0)
     if t < 34.4: out = Image.blend(Image.new('RGB', out.size, (255, 255, 255)), out, prog(t, 34.0, 34.4))
     # fast flash cuts on the beat between shots
-    for cut in (36.8, 38.6, 41.4, 43.0, 45.4):
+    for cut in CUTS:
         f = clamp(1 - abs(t - cut) / 0.07)
         if f > 0: out = Image.blend(out, Image.new('RGB', out.size, (255, 255, 255)), f * 0.6)
     return vignette(out, 0.3)
@@ -727,8 +756,15 @@ def gold_text(mask, shimmer):
     return out
 
 def scene5(t):
+    if t < 50.4:
+        pg = shot_page(t, 48.0, 50.4, GATE_BOX, FULL_PAGE)
+        if t < 49.8: return pg
+        return Image.blend(pg, scene5_aerial(t), ease(prog(t, 49.8, 50.4)))
+    return scene5_aerial(t)
+
+def scene5_aerial(t):
     # aerial rise over the fields
-    q = ease_io3(prog(t, 48.0, 53.5))
+    q = ease_io3(prog(t, 49.8, 53.8))
     N = FIELDS.width
     span = lerp(900, 4200, q)       # visible width in field pixels
     ang = lerp(0, 12, q)
@@ -792,6 +828,7 @@ def init_assets():
     WARM_BG = build_warm()
     FIELDS = build_fields()
     LOGO_MASK, LOGO_GLOW = build_logo()
+    global PAGE_CANVAS; PAGE_CANVAS = build_page_canvas()
 
 if __name__ == '__main__':
     a = float(sys.argv[1]) if len(sys.argv) > 1 else 0
