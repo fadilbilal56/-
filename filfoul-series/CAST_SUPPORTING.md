@@ -1,6 +1,6 @@
 <div dir="rtl">
 
-# 👵🧑‍🍳 الشخصيات المساندة: الجدة نعناعة والعم كعكة
+# 👵🧑‍🍳 الشخصيات المساندة: الجدة نعناعة والعم كعكة والعم سعيد
 **«فلفول والعالم العجيب»: أوراق تصميم مختصرة (الجولة 01)**
 
 > الصور: `concept_art/supporting/` · لوحة المقارنة: `SUPPORTING_r01.jpg`
@@ -84,9 +84,40 @@ on the viewer's right side, dark brown trousers, sturdy brown clogs,
 stylized proportions matching a high-end 3D family animated series, four fingers and a thumb
 ```
 
+
 ---
 
-## 3. سجل التوليد
+## 3. العم سعيد ✅ (معتمد من صاحب المشروع، 5 ديسمبر 2026)
+| البند | الوصف |
+|---|---|
+| الدور | بائع الأقمشة في الساحة الكبرى، وشخصية خلفية متكررة. هادئ ولطيف ويبتسم دائماً، ويساعد الأطفال دون أسئلة |
+| أول ظهور | الحلقة 1، المشهد 6: يناول لولو مظلة كشكه المقلمة لتوقف كرة العجين |
+| الجسم | نحيف ومتوسط الطول، يقف منحنياً قليلاً بلطف |
+| الوجه | بشرة قمحية، لحية بيضاء قصيرة مشذبة، حاجبان كثيفان أبيضان، عينان ضاحكتان |
+| الملابس | طاقية بيضاء مطرزة، وجلابية زرقاء نيلية، وصديري قماشي بلون الزعفران، وشريط قياس أصفر معلّق حول رقبته دائماً |
+| الكشك | مظلة مقلمة بالأحمر والكريمي (أداة المشهد 6) ولفائف أقمشة ملونة **بلا أي كتابة** |
+| تصميم الخلفية | تصميم مبسط: أقل تفاصيل من الأبطال، ونفس الأسلوب |
+
+### أقفال التصميم 🔒
+| # | القفل |
+|---|---|
+| 1 | شريط القياس الأصفر حول الرقبة دائماً |
+| 2 | الصديري زعفراني والجلابية نيلية |
+| 3 | الطاقية البيضاء المطرزة |
+
+### Master Prompt (يُلصق حرفياً)
+```
+Uncle Saeed, a gentle elderly pan-Arab fabric seller, slim and of medium height with a slight friendly stoop,
+wheat-toned skin, short neatly trimmed white beard, bushy white eyebrows, smiling crinkled eyes,
+large expressive stylized eyes, a white embroidered skullcap, an indigo-blue galabeya,
+a saffron-yellow cloth vest, a yellow tailor's measuring tape always draped around his neck,
+simple brown leather slippers, simplified secondary-character detail level,
+stylized proportions matching a high-end 3D family animated series, four fingers and a thumb
+```
+
+---
+
+## 4. سجل التوليد
 | الملف | الأداة | الحكم |
 |---|---|---|
 | `CA_Nanaa_Front_r01a.png` | Magnific (مجاني) | ✅ مقبول مفهوماً: الشخصية والألوان صحيحة، والأسلوب يحتاج تقريباً من الأطفال |
