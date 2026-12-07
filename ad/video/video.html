@@ -1,0 +1,101 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;900&family=Aref+Ruqaa:wght@700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;background:#0b0705;font-family:'Cairo',sans-serif}
+.sc{position:absolute;inset:0;opacity:0;overflow:hidden}
+.bg{position:absolute;inset:-40px;background:url(photo.jpg) no-repeat;will-change:transform}
+.dark{position:absolute;inset:0}
+.c{position:absolute;left:0;right:0;text-align:center}
+.g2{color:#f5c95a}
+.gold{background:linear-gradient(180deg,#fff3b8,#e2b04a 60%,#a8741f);-webkit-background-clip:text;color:transparent}
+.ruq{font-family:'Aref Ruqaa',serif;color:#fff;text-shadow:0 6px 30px #000}
+.brand .n{font-family:'Cinzel',serif;font-weight:700;letter-spacing:8px;background:linear-gradient(90deg,#b8862b,#f7e08a,#c9962f);-webkit-background-clip:text;color:transparent}
+.brand .s{font-family:'Cinzel',serif;letter-spacing:12px;color:#d4a73acc}
+.chip{position:absolute;font-size:44px;font-weight:700;color:#f7e08a;border:2px solid #d4a73a;background:#120c07dd;padding:8px 36px;border-radius:50px;white-space:nowrap}
+.frame{position:absolute;inset:28px;border:2px solid #d4a73a88;border-radius:30px;z-index:50}
+.sp{position:absolute;border-radius:50%;background:radial-gradient(circle,#fff8d0,#e9c46a 40%,transparent 70%);z-index:40}
+.badge{position:absolute;left:50%;top:760px;width:560px;height:560px;margin-left:-280px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#ffe9a0,#e0a93a 55%,#9c6a17);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#2a1704;
+ box-shadow:0 0 0 14px #0b070599,0 0 0 20px #e9c46a,0 30px 80px #000c}
+.cta{position:absolute;left:50%;top:1250px;display:flex;align-items:center;gap:22px;background:linear-gradient(90deg,#c48f2c,#f7dc7a,#c48f2c);color:#1b0f03;font-size:58px;font-weight:900;padding:26px 70px;border-radius:90px;white-space:nowrap;box-shadow:0 0 0 6px #0b0705,0 0 0 9px #e9c46a,0 20px 70px #e9c46a66}
+.cta svg{width:66px;height:66px}
+.bar{position:absolute;bottom:60px;left:80px;right:80px;height:6px;border-radius:3px;background:#ffffff22;z-index:60}
+.bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#e9c46a,#fff3b8)}
+</style></head><body>
+<div class="frame"></div>
+<!-- S1 HOOK -->
+<div class="sc" id="s1"><div class="bg" id="b1"></div><div class="dark" style="background:linear-gradient(180deg,#0b0705ee,#0b0705bb 30%,#0b0705cc 50%,#0b070588 70%,#0b0705ee)"></div>
+ <div class="c brand" id="br1" style="top:150px"><div class="n" style="font-size:52px">HAJER ALHAJ</div><div class="s" style="font-size:20px">PERFUME STORE</div></div>
+ <div class="c ruq" id="h1a" style="top:640px;font-size:122px">ريحتك <span class="g2">تسبقك</span></div>
+ <div class="c ruq" id="h1b" style="top:830px;font-size:122px">…وتبقى بعدك</div></div>
+<!-- S2 VALUE -->
+<div class="sc" id="s2"><div class="bg" id="b2"></div><div class="dark" style="background:linear-gradient(180deg,#0b0705f5 0%,#0b0705aa 40%,#0b070533 70%,#0b0705dd)"></div>
+ <div class="c" id="v1" style="top:200px;font-size:66px;font-weight:900;color:#fff;line-height:1.4;padding:0 70px">كل اللي تحتاجه لريحة <span class="gold">فخمة تدوم</span><br>في مكان واحد</div>
+ <div id="chips"></div></div>
+<!-- S3 TEASE -->
+<div class="sc" id="s3"><div class="bg" id="b3"></div><div class="dark" id="d3" style="background:#0b0705"></div>
+ <div class="c" id="t1" style="top:700px;font-size:84px;font-weight:900;color:#fff;text-shadow:0 4px 30px #000">خلطة <span class="g2">سرّية</span></div>
+ <div class="c" id="t2" style="top:830px;font-size:60px;font-weight:700;color:#f3e6c8;text-shadow:0 4px 20px #000">ما بتلاقيها إلا عندنا…</div>
+ <div class="c" id="t3" style="top:1080px;font-size:54px;font-weight:700;color:#fff;text-shadow:0 4px 20px #000;padding:0 60px">وكل اللي حولك بيسألك:<br><span class="g2" style="font-size:80px;font-weight:900">شو هالريحة؟</span> 👀</div></div>
+<!-- S4 SURPRISE -->
+<div class="sc" id="s4"><div class="bg" id="b4"></div><div class="dark" style="background:radial-gradient(circle at 50% 55%,#0b070566,#0b0705f2 70%)"></div>
+ <div class="c" id="m0" style="top:420px;font-size:80px;font-weight:900;color:#fff">و<span class="gold">المفاجأة</span>…؟</div>
+ <div class="badge" id="badge"><div style="font-size:120px;line-height:1">🎁</div><div style="font-size:120px;font-weight:900;line-height:1.1">هدية</div><div style="font-size:50px;font-weight:700;line-height:1.3">مع كل طلب<br>+ عيّنة مجانية</div></div></div>
+<!-- S5 CTA -->
+<div class="sc" id="s5"><div class="bg" id="b5" style="filter:blur(6px) brightness(.55)"></div><div class="dark" style="background:linear-gradient(180deg,#0b0705cc,#0b070566 50%,#0b0705ee)"></div>
+ <div class="c brand" id="br5" style="top:560px"><div class="n" style="font-size:96px">HAJER ALHAJ</div><div class="s" style="font-size:34px;margin-top:6px">PERFUME STORE</div></div>
+ <div class="c" id="c1" style="top:900px;font-size:58px;font-weight:700;color:#f3e6c8">عطور • دهون • بخور • مسك</div>
+ <div class="cta" id="cta"><svg viewBox="0 0 32 32" fill="#1b0f03"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.7 3.7 0 0 0-1.1 2.7 6.4 6.4 0 0 0 1.3 3.4 14.6 14.6 0 0 0 5.6 5c2.1.9 2.9 1 4 .8a3.4 3.4 0 0 0 2.2-1.6 2.8 2.8 0 0 0 .2-1.6c-.1-.1-.3-.2-.6-.4z"/></svg>اطلب الآن على الواتساب</div>
+ <div class="c" id="c2" style="top:1480px;font-size:44px;font-weight:700;color:#e9c46a">الكمية محدودة • التوصيل متاح</div></div>
+<div id="sparks"></div>
+<div class="bar"><i id="bar"></i></div>
+<script>
+const D=16;
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const p=(t,a,b)=>cl((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3);
+const back=x=>{const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+// scene windows [start,end]
+const S={s1:[0,3.2],s2:[3.2,6.6],s3:[6.6,9.8],s4:[9.8,12.6],s5:[12.6,16.2]};
+const F=0.35;
+function sceneOp(t,[a,b]){return Math.min(p(t,a-F/2,a+F/2)*(a>0?1:0)+(a==0?1:0),1-p(t,b-F/2,b+F/2))}
+// bg: size(px of 2000 image height), focus x,y in image px, zoom range
+function bg(el,t,[a,b],size,fx0,fy0,fx1,fy1,z0,z1){
+ const k=p(t,a-F,b+F),z=z0+(z1-z0)*k,fx=fx0+(fx1-fx0)*k,fy=fy0+(fy1-fy0)*k;
+ const s=size/2000;el.style.backgroundSize=size+'px '+size+'px';
+ el.style.backgroundPosition=(580-fx*s)+'px '+(1000-fy*s)+'px';el.style.transform='scale('+z+')';}
+const chips=['دهن عود','مسك','عنبر','بخور','خمرة','لبان','كريمات','سكراب'];
+const pos=[[620,560],[200,560],[640,700],[230,700],[650,840],[250,840],[600,980],[220,980]];
+chips.forEach((c,i)=>{const e=document.createElement('div');e.className='chip';e.textContent=c;e.id='ch'+i;e.style.top=pos[i][1]+'px';e.style.left=pos[i][0]+'px';$('chips').appendChild(e)});
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const SP=[];for(let i=0;i<46;i++){const e=document.createElement('div');e.className='sp';const r=8+rnd()*22;e.style.width=e.style.height=r+'px';$('sparks').appendChild(e);SP.push({e,x:rnd()*1080,y:rnd()*1920,v:40+rnd()*90,ph:rnd()*6.28,f:1+rnd()*2})}
+function show(id,t,a,dy=60,dur=.5){const k=eo(p(t,a,a+dur));const e=$(id);e.style.opacity=k;e.style.transform='translateY('+(dy*(1-k))+'px)'}
+function setT(t){
+ for(const k in S)$(k).style.opacity=sceneOp(t,S[k]);
+ bg($('b1'),t,S.s1,2600,1000,1400,1000,1300,1.25,1.0);
+ show('br1',t,.1,-30);
+ {const k=back(p(t,.35,.95));const e=$('h1a');e.style.opacity=cl(k*1.5);e.style.transform='scale('+(.6+.4*k)+')'}
+ show('h1b',t,1.2,80,.6);
+ bg($('b2'),t,S.s2,2300,500,1200,1400,1300,1.1,1.1);
+ show('v1',t,3.4,-50);
+ chips.forEach((c,i)=>{const k=back(p(t,3.9+i*.16,4.4+i*.16));const e=$('ch'+i);e.style.opacity=cl(k);e.style.transform='scale('+k+')'});
+ bg($('b3'),t,S.s3,4200,800,1650,860,1550,1.0,1.15);
+ $('d3').style.opacity=.9-.2*p(t,6.6,7.6);
+ show('t1',t,7.0,60);show('t2',t,7.5,60);
+ {const k=back(p(t,8.3,8.9));const e=$('t3');e.style.opacity=cl(k);e.style.transform='scale('+(.7+.3*k)+')'}
+ bg($('b4'),t,S.s4,3000,1350,1450,1300,1500,1.0,1.12);
+ show('m0',t,9.95,-40);
+ {const k=back(p(t,10.5,11.2));const w=1+.03*Math.sin((t-11.2)*6)*(t>11.2);const e=$('badge');e.style.opacity=cl(k*2);e.style.transform='rotate('+(-200*(1-k)-8)+'deg) scale('+(k*w)+')'}
+ bg($('b5'),t,S.s5,2400,1000,1200,1000,1200,1.1,1.0);
+ show('br5',t,12.8,-50,.6);show('c1',t,13.3,40);
+ {const k=back(p(t,13.7,14.3));const pu=t>14.3?1+.045*Math.sin((t-14.3)*7):1;$('cta').style.opacity=cl(k*2);$('cta').style.transform='translateX(-50%) scale('+(k*pu)+')'}
+ show('c2',t,14.5,30);
+ // sparks: stronger in hook start, surprise, CTA
+ const inten=Math.max(1-p(t,0,1.4)*.6,p(t,10.6,11)*(1-p(t,12.4,12.8)),p(t,13.8,14.4))*1;
+ SP.forEach(s=>{const y=((s.y-s.v*t)%1920+1920)%1920;s.e.style.transform='translate('+(s.x+20*Math.sin(t*s.f+s.ph))+'px,'+y+'px)';s.e.style.opacity=inten*(.35+.65*Math.abs(Math.sin(t*s.f*1.5+s.ph)))});
+ $('bar').style.width=(100*cl(t/D))+'%';
+}
+window.setT=setT;setT(0);
+</script></body></html>
