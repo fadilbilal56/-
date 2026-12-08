@@ -245,7 +245,7 @@
       const team = s % 2;
       const tricks = g.tricksWon[s];
       let info = '';
-      if (g.phase === 'bidding' || g.phase === 'trump') info = bid === null ? '' : bid === 0 ? '<span>باس</span>' : `<span class="badge">${bid}</span>`;
+      if (g.phase === 'bidding' || g.phase === 'trump') info = bid === null ? '' : bid === 0 ? '<span>باص</span>' : `<span class="badge">${bid}</span>`;
       else info = `<span>🂠 ${tricks}</span>${s === g.bidder ? `<span class="badge">${g.highBid}</span>` : ''}`;
       const bubbleOld = el.querySelector('.bubble');
       el.className = `player p${rel(s)} team${team} ${g.turn === s ? 'turn' : ''}`;
@@ -311,7 +311,7 @@
       p.innerHTML = `<p>${g.highBid ? `أعلى طلب ${g.highBid} (${esc(pname(g.bidder))})، ` : ''}كم أكلة بتطلب؟</p>`;
       const row = document.createElement('div'); row.className = 'bids';
       g.legalBids.forEach(b => { const x = document.createElement('button'); x.className = 'btn'; x.textContent = b; x.onclick = () => send({ t: 'bid', v: b }); row.appendChild(x); });
-      const ps = document.createElement('button'); ps.className = 'btn pass'; ps.textContent = 'باس'; ps.onclick = () => send({ t: 'bid', v: 0 });
+      const ps = document.createElement('button'); ps.className = 'btn pass'; ps.textContent = 'باص'; ps.onclick = () => send({ t: 'bid', v: 0 });
       row.appendChild(ps); p.appendChild(row); box.appendChild(p);
     } else if (g.phase === 'trump') {
       const p = document.createElement('div'); p.className = 'panel';
@@ -379,8 +379,8 @@
   function rulesHtml() {
     return `<h2>📖 قوانين ويست قدالة</h2>
     <h3>اللاعبين</h3><ul><li>أربعة لاعبين، كل اتنين قاعدين قصاد بعض فريق واحد.</li><li>الكوتشينة 52 ورقة، كل لاعب بياخد 13 ورقة.</li></ul>
-    <h3>المزايدة (الطلب)</h3><ul><li>كل لاعب بدوره يا يطلب عدد أكلات (من 7 لحدي 13) أعلى من الطلب الفات، يا يقول باس.</li>
-    <li>الزول القال باس بيطلع من المزايدة. آخر زول فاضل بطلبه هو اللي بياخد الطلب.</li><li>لو الكل قال باس الورق بيتوزع من جديد. طلب 13 اسمه <b>كبوت</b>.</li></ul>
+    <h3>المزايدة (الطلب)</h3><ul><li>كل لاعب بدوره يا يطلب عدد أكلات (من 7 لحدي 13) أعلى من الطلب الفات، يا يقول باص.</li>
+    <li>الزول القال باص بيطلع من المزايدة. آخر زول فاضل بطلبه هو اللي بياخد الطلب.</li><li>لو الكل قال باص الورق بيتوزع من جديد. طلب 13 اسمه <b>كبوت</b>.</li></ul>
     <h3>البوهية (الحكم)</h3><ul><li>صاحب الطلب بيختار البوهية، وهو اللي بيبدأ اللعب.</li></ul>
     <h3>اللعب</h3><ul><li>لازم تنزل من نفس لون الورقة الأولى لو عندك.</li><li>لو ما عندك، تقدر تقطع بالبوهية أو ترمي أي ورقة.</li>
     <li>الأكلة لأعلى بوهية، ولو ما في بوهية لأعلى ورقة من اللون الأول. صاحب الأكلة بيبدأ التانية.</li></ul>

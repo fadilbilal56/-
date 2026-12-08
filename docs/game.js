@@ -48,7 +48,7 @@ class Game {
     this.hands = [0, 1, 2, 3].map(i => sortHand(deck.slice(i * 13, i * 13 + 13)));
     this.phase = 'bidding';
     this.turn = next(this.dealer);
-    this.bids = [null, null, null, null]; // null = لسه، 0 = باس، رقم = طلب
+    this.bids = [null, null, null, null]; // null = لسه، 0 = باص، رقم = طلب
     this.passed = [false, false, false, false];
     this.highBid = 0;
     this.bidder = -1;
@@ -85,8 +85,8 @@ class Game {
       this.turn = this.bidder;
       return null;
     }
-    if (active.length === 0) { // الكل باس: نعيد التوزيع
-      this.log.push('الكل قال باس، إعادة توزيع');
+    if (active.length === 0) { // الكل باص: نعيد التوزيع
+      this.log.push('الكل قال باص، إعادة توزيع');
       this.dealer = (this.dealer + 3) % 4; // نفس الموزع يوزع تاني
       this.startRound();
       this.round--;
