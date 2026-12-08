@@ -41,7 +41,7 @@ input { font: inherit; }
 .lc { width: 42px; height: 56px; border-radius: 8px; background: var(--card); display: grid; place-items: center;
   font-size: 26px; box-shadow: 0 6px 16px #0006; transform: rotate(calc((var(--i, 0) - 1.5) * 8deg)); }
 .lc.s { --i: 0; color: var(--black); } .lc.h { --i: 1; color: var(--red); }
-.lc.c { --i: 2; color: var(--black); } .lc.d { --i: 3; color: var(--red); }
+.lc.c { --i: 2; color: var(--green); } .lc.d { --i: 3; color: var(--red); }
 h1 { margin: 6px 0 2px; font-size: 40px; color: var(--gold); letter-spacing: 1px; font-weight: 800; }
 .sub { margin: 0; color: var(--muted); font-size: 15px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
