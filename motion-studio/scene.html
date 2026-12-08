@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<!-- GSAP step: the whole video is one paused timeline. The renderer calls window.renderAt(t). -->
+<script src="node_modules/gsap/dist/gsap.min.js"></script>
+<style>
+  @font-face { font-family: Cairo; src: url(fonts/Cairo.ttf); }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; }
+  body {
+    font-family: Cairo, sans-serif; color: #2b2118;
+    background: #f4ecdf radial-gradient(#e4d6c1 2px, transparent 2px) 0 0 / 40px 40px;
+  }
+  .badge { position: absolute; top: 150px; width: 100%; text-align: center; font-size: 40px; color: #8a7a66; font-weight: 700; }
+  .title { position: absolute; top: 220px; width: 100%; text-align: center; font-size: 120px; font-weight: 900; line-height: 1.2; }
+  .title small { display: block; font-size: 64px; color: #c08a52; direction: ltr; }
+  .card {
+    position: absolute; left: 90px; right: 90px; top: 620px; height: 760px;
+    background: #fffaf2; border-radius: 48px; box-shadow: 0 20px 60px rgba(90,60,30,.15);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .gauge { width: 640px; height: 360px; }
+  .value { font-size: 150px; font-weight: 900; direction: ltr; margin-top: -40px; }
+  .label { font-size: 56px; font-weight: 800; margin-top: 10px; padding: 6px 40px; border-radius: 30px; }
+  .captions {
+    position: absolute; bottom: 230px; left: 60px; right: 60px; text-align: center;
+    font-size: 70px; font-weight: 900; line-height: 1.5; min-height: 220px;
+  }
+  .captions span { opacity: .25; display: inline-block; margin: 0 8px; }
+  .captions span.on { opacity: 1; }
+  .captions span.now { color: #c08a52; transform: scale(1.12); }
+</style>
+</head>
+<body>
+  <div class="badge" id="badge">درس إيكو سريع 🫀</div>
+  <div class="title" id="title">الكسر القذفي<small>Ejection Fraction</small></div>
+
+  <div class="card" id="card">
+    <svg class="gauge" viewBox="0 0 320 180">
+      <path d="M20 160 A140 140 0 0 1 300 160" fill="none" stroke="#efe4d3" stroke-width="28" stroke-linecap="round"/>
+      <path id="arc" d="M20 160 A140 140 0 0 1 300 160" fill="none" stroke="#7bbfae" stroke-width="28" stroke-linecap="round"/>
+    </svg>
+    <div class="value" id="value">0%</div>
+    <div class="label" id="label">&nbsp;</div>
+  </div>
+
+  <div class="captions" id="captions"></div>
+
+<script>
+  // Data injected by render.js: window.DATA = { duration, words:[{start,end,word}] }
+  const D = window.DATA;
+  const words = D.words;
+  const cue = (w) => (words.find(x => x.word.includes(w)) || { start: 0 }).start;   // time a cue word is spoken
+
+  const arc = document.getElementById('arc');
+  const len = arc.getTotalLength();
+  gsap.set(arc, { strokeDasharray: len, strokeDashoffset: len });
+  const ef = { v: 0 };
+  const showEF = () => {
+    document.getElementById('value').textContent = Math.round(ef.v) + '%';
+    arc.style.strokeDashoffset = len * (1 - ef.v / 100);
+  };
+
+  const tl = gsap.timeline({ paused: true });
+  tl.from('#badge', { y: -60, opacity: 0, duration: .6, ease: 'back.out' }, 0)
+    .from('#title', { scale: .6, opacity: 0, duration: .8, ease: 'back.out(2)' }, .2)
+    .from('#card',  { y: 200, opacity: 0, duration: .8, ease: 'power3.out' }, cue('الكسر') )
+    // "normal 55–70%" -> green
+    .to(ef, { v: 62, duration: 1.4, ease: 'power2.out', onUpdate: showEF }, cue('الطبيعي'))
+    .set('#label', { textContent: 'طبيعي ٥٥–٧٠٪', background: '#dff1ec', color: '#2f7d6b' }, cue('الطبيعي'))
+    .fromTo('#label', { scale: 0 }, { scale: 1, duration: .5, ease: 'back.out(3)', immediateRender: false }, cue('الطبيعي'))
+    // "< 40" -> red
+    .to(ef, { v: 35, duration: 1.2, ease: 'power2.inOut', onUpdate: showEF }, cue('أقل'))
+    .to(arc, { stroke: '#d9614c', duration: .6 }, cue('أقل'))
+    .set('#label', { textContent: 'ضعف < ٤٠٪', background: '#fbe1dc', color: '#b23b27' }, cue('أقل'))
+    .fromTo('#label', { scale: 0 }, { scale: 1, duration: .5, ease: 'back.out(3)', immediateRender: false }, cue('أقل'))
+    .to('#card', { x: 12, yoyo: true, repeat: 5, duration: .06 }, cue('ضعف'))
+    .set({}, {}, D.duration);   // timeline length = audio length
+
+  // Whisper-timed karaoke captions: show the current sentence chunk (up to 6 words), highlight the spoken word.
+  const capEl = document.getElementById('captions');
+  const CHUNK = 6;
+  function captions(t) {
+    let i = words.findIndex(w => w.end > t); if (i < 0) i = words.length - 1;
+    const start = Math.floor(i / CHUNK) * CHUNK;
+    capEl.innerHTML = words.slice(start, start + CHUNK).map((w, k) => {
+      const cls = w.start <= t ? (start + k === i ? 'on now' : 'on') : '';
+      return `<span class="${cls}">${w.word}</span>`;
+    }).join(' ');
+  }
+
+  window.renderAt = (t) => { tl.seek(t, false); showEF(); captions(t); };
+  window.renderAt(0);
+</script>
+</body>
+</html>
