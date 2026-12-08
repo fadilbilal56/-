@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <!-- «درس إيكو سريع» series engine. Builds every scene from window.LESSON and times it to window.DATA (Whisper). -->
@@ -44,10 +44,10 @@
 
   /* grade table */
   table { width:100%; border-collapse:separate; border-spacing:0 18px; font-size:44px; text-align:center; }
-  th { font-size:40px; color:var(--muted); font-weight:800; }
-  td { background:#f6eee2; padding:22px 10px; font-weight:800; }
-  td:first-child { border-radius:0 24px 24px 0; text-align:right; padding-right:30px; }
-  td:last-child { border-radius:24px 0 0 24px; }
+  th { font-size:36px; color:var(--muted); font-weight:800; padding:0 12px; }
+  td { background:#f6eee2; padding:22px 8px; font-weight:800; font-size:40px; white-space:nowrap; }
+  td:first-child { border-radius:24px 0 0 24px; text-align:left; padding-left:30px; }
+  td:last-child { border-radius:0 24px 24px 0; }
   td .ltr { direction:ltr; }
   td.hl { background:#fbe1dc; color:var(--red); }
   th.sev { color:var(--red); }
@@ -87,7 +87,7 @@ const tl = gsap.timeline({ paused: true });
 const updaters = [];   // functions re-run on every frame (counters, gauges)
 
 // ---- cue(): the moment a word is spoken. Cues are resolved in spoken order. ----
-const norm = (s) => s.replace(/[ً-ْـ]/g, '').replace(/[.,،:؛!؟"'()]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+const norm = (s) => s.toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[.,،:؛!؟"'()]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 let cursor = 0, lastT = 0;
 function cue(c) {
   if (typeof c === 'number') return (lastT = c);
@@ -100,15 +100,15 @@ function cue(c) {
 }
 
 // ---- chrome ----
-$('#series').textContent = L.series || 'درس إيكو سريع 🫀';
-$('#epchip').textContent = 'الحلقة ' + L.episode;
+$('#series').textContent = L.series || 'Quick Echo Lesson 🫀';
+$('#epchip').textContent = 'Episode ' + L.episode;
 $('#topic').textContent = L.topic;
-$('#ref').textContent = L.reference ? 'المرجع: ' + L.reference : '';
+$('#ref').textContent = L.reference ? 'Reference: ' + L.reference : '';
 
 // ---- scene builders: each returns the scene element and adds its own step tweens ----
 const builders = {
   title(s) {
-    return el(`<div class="scene"><div class="t-ep">الحلقة ${L.episode}</div>
+    return el(`<div class="scene"><div class="t-ep">Episode ${L.episode}</div>
       <div class="t-title">${s.title}</div><div class="t-en">${s.en || ''}</div><div class="t-icon">${s.icon || '🫀'}</div></div>`);
   },
 
@@ -193,7 +193,7 @@ const builders = {
 
   checklist(s) {
     const items = s.items.map((it, i) => `<div class="item"><div class="num">${i + 1}</div><div>${it}</div></div>`).join('');
-    const rules = (s.rules || []).map((r) => `<div class="rule" style="opacity:0;color:${r.color}"><span>${r.if}</span><span>← ${r.then}</span></div>`).join('');
+    const rules = (s.rules || []).map((r) => `<div class="rule" style="opacity:0;color:${r.color}"><span>${r.if}</span><span>→ ${r.then}</span></div>`).join('');
     const node = el(`<div class="scene"><div class="card"><h3>${s.heading || ''}</h3>${items}${rules}</div></div>`);
     const its = node.querySelectorAll('.item'), rs = node.querySelectorAll('.rule');
     (s.steps || []).forEach((p) => {
@@ -206,9 +206,9 @@ const builders = {
   },
 
   takeaway(s) {
-    return el(`<div class="scene"><div class="card"><div class="tk-label">الخلاصة 💡</div>
+    return el(`<div class="scene"><div class="card"><div class="tk-label">Key takeaway 💡</div>
       <div class="tk-big">${s.big || ''}</div><div class="tk-text">${s.text || ''}</div></div>
-      <div class="tk-follow">${s.follow || 'تابعونا للحلقة القادمة'}</div></div>`);
+      <div class="tk-follow">${s.follow || 'See you in the next episode'}</div></div>`);
   },
 };
 
@@ -233,7 +233,7 @@ gsap.set('#header, #topic', { autoAlpha: L.scenes[0].type === 'title' ? 0 : 1 })
 tl.set({}, {}, D.duration);
 
 // ---- Whisper-timed karaoke captions ----
-const capEl = $('#captions'), CHUNK = 5;
+const capEl = $('#captions'), CHUNK = 6;
 function captions(t) {
   let i = W.findIndex((w) => w.end > t); if (i < 0) i = W.length - 1;
   const start = Math.floor(i / CHUNK) * CHUNK;

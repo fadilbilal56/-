@@ -36,7 +36,7 @@ for seg in segments:
 def norm(s):
     s = re.sub(r"[ً-ْـ]", "", s)          # diacritics, tatweel
     s = re.sub(r"[^\w]", "", s)
-    return re.sub("[أإآ]", "ا", s).replace("ة", "ه").replace("ى", "ي")
+    return re.sub("[أإآ]", "ا", s.lower()).replace("ة", "ه").replace("ى", "ي")
 
 
 def align(script_words, ww, duration):

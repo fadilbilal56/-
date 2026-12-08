@@ -1,49 +1,49 @@
-# سلسلة «درس إيكو سريع» 🫀 — لزملاء الزمالة
+# Quick Echo Lesson 🫀 — for cardiology fellows
 
-كل حلقة ملف واحد هو `lesson.json`: فيه النص والمشاهد. الحركة والكابشن يتزامنان مع صوتك تلقائياً.
+Each episode is a single `lesson.json` file containing the script and the scenes. Animations and captions sync to your voice automatically.
 
-## الحلقات الجاهزة
+## Ready episodes
 
-| # | الموضوع | المشاهد | المرجع |
+| # | Topic | Scenes | Reference |
 |---|---|---|---|
-| 1 | الكسر القذفي LVEF | مؤشر يتحرك: طبيعي رجال/نساء ← HFrEF ← HFmrEF ← HFpEF | ASE/EACVI 2015 · ESC HF 2021 |
-| 2 | تضيّق الأبهري AS | دوبلر CW يُرسم ← Vmax ← برنولي ← جدول الدرجات | ASE/EACVI 2017 |
-| 3 | الوظيفة الانبساطية | 4 معايير تُعلَّم واحداً واحداً ← قاعدة الأغلبية | ASE/EACVI 2016 |
+| 1 | Ejection fraction (LVEF) | Gauge: normal men/women → HFrEF → HFmrEF → HFpEF | ASE/EACVI 2015 · ESC HF 2021 |
+| 2 | Aortic stenosis | CW Doppler trace → Vmax → Bernoulli → severity table → low-flow low-gradient pearl | ASE/EACVI 2017 |
+| 3 | Diastolic function (normal LVEF) | 4 criteria ticked one by one → majority rule | ASE/EACVI 2016 |
 
-## سجّل صوتك وابنِ الحلقة
+## Record your voice and build
 
-1. اقرأ `script` من `lesson.json` بصوتك. لا بأس أن تغيّر الصياغة، لكن عدّل النص في الملف ليطابق كلامك.
-2. ضع التسجيل في مجلد الحلقة باسم `voice.m4a` (أو wav أو mp3).
-3. شغّل:
+1. Read the `script` from `lesson.json` aloud. You can change the wording, but then update the script in the file to match what you said.
+2. Save the recording in the episode folder as `voice.m4a` (or `.wav` / `.mp3`). A phone recording is fine.
+3. Run:
 
 ```bash
 ./build.sh lessons/02-aortic-stenosis
 ```
 
-الناتج: `lessons/02-aortic-stenosis/video.mp4`. بدون تسجيل يُولَّد صوت تجريبي آلي.
+Output: `lessons/02-aortic-stenosis/video.mp4` (vertical 1080×1920). Without a recording, a synthetic test voice is generated.
 
-## أنواع المشاهد
+## Scene types
 
-كل مشهد يبدأ عند الكلمة المكتوبة في `cue`، وكل خطوة داخله عند كلمتها. الكلمات تُبحث بترتيب نطقها.
+Each scene starts on the word in its `cue`, and each step inside it starts on its own cue word. Cue words are searched in spoken order.
 
-| النوع | الاستخدام | الحقول |
+| Type | Use | Fields |
 |---|---|---|
-| `title` | شاشة العنوان | `title`, `en`, `icon` |
-| `gauge` | مؤشر نسبة (EF، GLS…) | `heading`, `method`, `unit`, `max`, `steps[{cue, value, color, bg, label, shake}]` |
-| `doppler` | منحنى دوبلر طيفي يُرسم | `vmax`, `scale`, `latePeak`, `formula`, `steps[{cue, show: peak/formula}]` |
-| `grade` | جدول درجات الشدة | `columns`, `rows[{name, values}]`, `steps[{cue, row}]` |
-| `checklist` | معايير تُعلَّم + قواعد القرار | `items`, `rules[{if, then, color}]`, `steps[{cue, tick}/{cue, rule}]` |
-| `takeaway` | الخلاصة | `big`, `text`, `follow` |
+| `title` | Title screen | `title`, `en` (subtitle), `icon` |
+| `gauge` | Percentage gauge (EF, GLS…) | `heading`, `method`, `unit`, `max`, `steps[{cue, value, color, bg, label, shake}]` |
+| `doppler` | Spectral Doppler trace drawn live | `vmax`, `scale`, `latePeak`, `formula`, `steps[{cue, show: peak/formula}]` |
+| `grade` | Severity grading table | `columns`, `rows[{name, values}]`, `steps[{cue, row}]` |
+| `checklist` | Criteria ticked + decision rules | `items`, `rules[{if, then, color}]`, `steps[{cue, tick}/{cue, rule}]` |
+| `takeaway` | Key takeaway | `big`, `text`, `follow` |
 
-## حلقة جديدة
+## New episode
 
-انسخ مجلد حلقة، وعدّل `lesson.json`، ثم:
+Copy an episode folder, edit `lesson.json`, then:
 
 ```bash
-./build.sh lessons/04-mitral-regurgitation       # الفيديو كاملاً
-node preview.js lessons/04-mitral-regurgitation 5 12   # صور سريعة عند الثانية 5 و12 للمراجعة
+./build.sh lessons/04-mitral-regurgitation              # full video
+node preview.js lessons/04-mitral-regurgitation 5 12    # quick PNG frames at 5 s and 12 s
 ```
 
-إذا لم تُوجد كلمة الـ `cue` في الصوت يظهر تحذير `cue not found` في المخرجات.
+If a `cue` word is not found in the audio, the build prints `cue not found`.
 
-> ⚠️ راجع كل الأرقام قبل النشر. القيم مأخوذة من الإرشادات المذكورة في كل حلقة.
+> ⚠️ Review every number before publishing. Values follow the guidelines cited in each episode.

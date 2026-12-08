@@ -1,18 +1,19 @@
 {
   "episode": 1,
-  "topic": "الكسر القذفي · LVEF",
+  "lang": "en",
+  "topic": "Ejection Fraction · LVEF",
   "reference": "ASE/EACVI Chamber Quantification 2015 · ESC Heart Failure 2021",
-  "script": "الكسر القذفي، أهم رقم في تقرير الإيكو. نقيسه بطريقة سيمبسون ثنائية المستوى. الطبيعي من اثنين وخمسين إلى اثنين وسبعين بالمئة عند الرجال، ومن أربعة وخمسين إلى أربعة وسبعين عند النساء. إذا كان أربعين أو أقل فهو قصور قلب بكسر منخفض. من واحد وأربعين إلى تسعة وأربعين كسر منخفض قليلاً. وخمسين أو أكثر كسر محفوظ. الخلاصة: الحدّان المهمان أربعون وخمسون.",
+  "script": "Ejection fraction is the most important number in the echo report. We measure it with the biplane Simpson method. Normal is 52 to 72 percent in men, and 54 to 74 percent in women. 40 percent or less is heart failure with reduced ejection fraction. 41 to 49 is mildly reduced. And 50 or more is preserved. Key takeaway: remember the two cut-offs, 40 and 50.",
   "scenes": [
-    { "type": "title", "title": "الكسر القذفي", "en": "Ejection Fraction", "icon": "🫀" },
-    { "type": "gauge", "cue": "نقيسه", "heading": "LVEF", "method": "Simpson biplane", "steps": [
-      { "cue": "الطبيعي", "value": 62, "color": "#2f7d6b", "bg": "#dff1ec", "label": "طبيعي 52–72٪ (رجال)" },
-      { "cue": "النساء", "value": 64, "color": "#2f7d6b", "bg": "#dff1ec", "label": "طبيعي 54–74٪ (نساء)" },
-      { "cue": "أربعين", "value": 32, "color": "#b23b27", "bg": "#fbe1dc", "label": "HFrEF  ≤ 40%", "shake": true },
-      { "cue": "واحد", "value": 45, "color": "#b7791f", "bg": "#fbeed5", "label": "HFmrEF  41–49%" },
-      { "cue": "وخمسين", "value": 58, "color": "#2b6cb0", "bg": "#dfeaf7", "label": "HFpEF  ≥ 50%" }
+    { "type": "title", "title": "Ejection Fraction", "en": "LVEF", "icon": "🫀" },
+    { "type": "gauge", "cue": "measure", "heading": "LVEF", "method": "Biplane Simpson", "steps": [
+      { "cue": "Normal", "value": 62, "color": "#2f7d6b", "bg": "#dff1ec", "label": "Normal 52–72% (men)" },
+      { "cue": "women", "value": 64, "color": "#2f7d6b", "bg": "#dff1ec", "label": "Normal 54–74% (women)" },
+      { "cue": "40", "value": 32, "color": "#b23b27", "bg": "#fbe1dc", "label": "HFrEF  ≤ 40%", "shake": true },
+      { "cue": "41", "value": 45, "color": "#b7791f", "bg": "#fbeed5", "label": "HFmrEF  41–49%" },
+      { "cue": "50", "value": 58, "color": "#2b6cb0", "bg": "#dfeaf7", "label": "HFpEF  ≥ 50%" }
     ]},
-    { "type": "takeaway", "cue": "الخلاصة", "big": "40 | 50",
-      "text": "<span class='ltr'>≤ 40%</span> منخفض<br><span class='ltr'>41–49%</span> منخفض قليلاً<br><span class='ltr'>≥ 50%</span> محفوظ" }
+    { "type": "takeaway", "cue": "takeaway", "big": "40 | 50",
+      "text": "≤ 40% reduced<br>41–49% mildly reduced<br>≥ 50% preserved" }
   ]
 }

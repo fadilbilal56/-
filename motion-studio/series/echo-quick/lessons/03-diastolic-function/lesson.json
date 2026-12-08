@@ -1,28 +1,29 @@
 {
   "episode": 3,
-  "topic": "الوظيفة الانبساطية",
+  "lang": "en",
+  "topic": "Diastolic Function",
   "reference": "ASE/EACVI Diastolic Function 2016 (Nagueh et al.)",
-  "script": "الوظيفة الانبساطية مع كسر قذفي طبيعي. نفحص أربعة معايير. الأول: نسبة إي إلى إي برايم أكبر من أربعة عشر. الثاني: إي برايم الحاجزية أقل من سبعة، أو الجانبية أقل من عشرة. الثالث: سرعة القلس ثلاثي الشرف أكبر من اثنين فاصلة ثمانية. الرابع: حجم الأذين الأيسر أكبر من أربعة وثلاثين. إذا تحقق ثلاثة أو أربعة فهناك خلل انبساطي. إذا تحقق صفر أو واحد فالوظيفة طبيعية. وإذا تحقق اثنان فالنتيجة غير محددة. الخلاصة: أربعة معايير، والأغلبية تحكم.",
+  "script": "Diastolic function with a normal ejection fraction. We check four criteria. First: average E over e prime greater than 14. Second: septal e prime less than 7, or lateral e prime less than 10. Third: tricuspid regurgitation velocity greater than 2.8 meters per second. Fourth: left atrial volume index greater than 34. If three or four criteria are positive, there is diastolic dysfunction. If zero or one is positive, function is normal. If exactly two are positive, it is indeterminate. Key takeaway: four criteria, and the majority rules.",
   "scenes": [
-    { "type": "title", "title": "الوظيفة الانبساطية", "en": "Diastolic Function", "icon": "🫀" },
-    { "type": "checklist", "cue": "نفحص", "heading": "4 معايير",
+    { "type": "title", "title": "Diastolic Function", "en": "Normal LVEF", "icon": "🫀" },
+    { "type": "checklist", "cue": "check", "heading": "4 criteria",
       "items": [
-        "<span class='ltr'>Average E/e′ &gt; 14</span>",
-        "<span class='ltr'>Septal e′ &lt; 7 or lateral e′ &lt; 10 cm/s</span>",
-        "<span class='ltr'>TR velocity &gt; 2.8 m/s</span>",
-        "<span class='ltr'>LAVI &gt; 34 mL/m²</span>"
+        "Average E/e′ &gt; 14",
+        "Septal e′ &lt; 7 or lateral e′ &lt; 10 cm/s",
+        "TR velocity &gt; 2.8 m/s",
+        "LAVI &gt; 34 mL/m²"
       ],
       "rules": [
-        { "if": "3–4 معايير", "then": "خلل انبساطي", "color": "#b23b27" },
-        { "if": "0–1 معيار", "then": "طبيعي", "color": "#2f7d6b" },
-        { "if": "معياران", "then": "غير محدد", "color": "#b7791f" }
+        { "if": "3–4 positive", "then": "Diastolic dysfunction", "color": "#b23b27" },
+        { "if": "0–1 positive", "then": "Normal", "color": "#2f7d6b" },
+        { "if": "2 positive", "then": "Indeterminate", "color": "#b7791f" }
       ],
       "steps": [
-        { "cue": "الأول", "tick": 0 }, { "cue": "الثاني", "tick": 1 },
-        { "cue": "الثالث", "tick": 2 }, { "cue": "الرابع", "tick": 3 },
-        { "cue": "إذا", "rule": 0 }, { "cue": "صفر", "rule": 1 }, { "cue": "اثنان", "rule": 2 }
+        { "cue": "First", "tick": 0 }, { "cue": "Second", "tick": 1 },
+        { "cue": "Third", "tick": 2 }, { "cue": "Fourth", "tick": 3 },
+        { "cue": "three", "rule": 0 }, { "cue": "zero", "rule": 1 }, { "cue": "exactly", "rule": 2 }
       ] },
-    { "type": "takeaway", "cue": "الخلاصة", "big": "&gt; 50%",
-      "text": "أكثر من نصف المعايير إيجابية<br>= خلل انبساطي" }
+    { "type": "takeaway", "cue": "takeaway", "big": "&gt; 50%",
+      "text": "More than half of the criteria positive<br>= diastolic dysfunction" }
   ]
 }
