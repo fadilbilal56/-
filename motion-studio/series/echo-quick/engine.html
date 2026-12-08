@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<!-- «درس إيكو سريع» series engine. Builds every scene from window.LESSON and times it to window.DATA (Whisper). -->
+<script src="../../node_modules/gsap/dist/gsap.min.js"></script>
+<style>
+  @font-face { font-family: Cairo; src: url(../../fonts/Cairo.ttf); }
+  :root { --ink:#2b2118; --muted:#8a7a66; --accent:#c08a52; --card:#fffaf2; --green:#2f7d6b; --red:#b23b27; --amber:#b7791f; --blue:#2b6cb0; }
+  * { margin:0; box-sizing:border-box; }
+  html, body { width:1080px; height:1920px; overflow:hidden; }
+  body { font-family:Cairo, sans-serif; color:var(--ink);
+         background:#f4ecdf radial-gradient(#e4d6c1 2px, transparent 2px) 0 0/40px 40px; }
+  .ltr { direction:ltr; unicode-bidi:isolate; display:inline-block; }
+
+  /* persistent chrome */
+  #header { position:absolute; top:110px; left:70px; right:70px; display:flex; justify-content:space-between; align-items:center; }
+  #header .series { font-size:38px; font-weight:800; color:var(--muted); }
+  #header .ep { font-size:34px; font-weight:800; background:var(--accent); color:#fff; padding:4px 26px; border-radius:24px; }
+  #topic { position:absolute; top:180px; width:100%; text-align:center; font-size:64px; font-weight:900; }
+  #ref { position:absolute; bottom:110px; width:100%; text-align:center; font-size:28px; color:var(--muted); font-weight:600; }
+
+  .scene { position:absolute; left:70px; right:70px; top:300px; height:1150px; display:flex; flex-direction:column; align-items:center; justify-content:center; visibility:hidden; }
+  .card { background:var(--card); border-radius:48px; box-shadow:0 20px 60px rgba(90,60,30,.15); width:100%; padding:60px 50px; }
+  .card h3 { font-size:54px; font-weight:900; text-align:center; margin-bottom:24px; line-height:1.4; }
+
+  /* title */
+  .t-ep { font-size:46px; font-weight:800; color:var(--accent); }
+  .t-title { font-size:124px; font-weight:900; text-align:center; line-height:1.25; }
+  .t-en { font-size:62px; font-weight:800; color:var(--accent); direction:ltr; margin-top:10px; }
+  .t-icon { font-size:200px; margin-top:40px; }
+
+  /* gauge */
+  .gauge svg { width:700px; height:400px; display:block; margin:0 auto; }
+  .g-value { font-size:160px; font-weight:900; direction:ltr; text-align:center; margin-top:-50px; }
+  .g-method { text-align:center; font-size:38px; color:var(--muted); font-weight:700; }
+  .chip { display:block; width:fit-content; margin:24px auto 0; font-size:52px; font-weight:800; padding:8px 44px; border-radius:34px; }
+
+  /* doppler */
+  .echo { background:#0d0f12; border-radius:40px; width:100%; padding:30px; box-shadow:0 20px 60px rgba(0,0,0,.3); }
+  .echo svg { width:100%; display:block; direction:ltr; }
+  .formula { margin-top:40px; font-size:60px; font-weight:900; text-align:center; direction:ltr; }
+  .formula b { color:var(--red); }
+
+  /* grade table */
+  table { width:100%; border-collapse:separate; border-spacing:0 18px; font-size:44px; text-align:center; }
+  th { font-size:40px; color:var(--muted); font-weight:800; }
+  td { background:#f6eee2; padding:22px 10px; font-weight:800; }
+  td:first-child { border-radius:0 24px 24px 0; text-align:right; padding-right:30px; }
+  td:last-child { border-radius:24px 0 0 24px; }
+  td .ltr { direction:ltr; }
+  td.hl { background:#fbe1dc; color:var(--red); }
+  th.sev { color:var(--red); }
+
+  /* checklist */
+  .item { display:flex; align-items:center; gap:28px; background:#f6eee2; border-radius:26px; padding:12px 28px; margin-bottom:16px; font-size:41px; font-weight:800; line-height:1.4; }
+  .item .num { flex:0 0 64px; height:64px; border-radius:50%; background:#e6d8c3; color:var(--muted); display:flex; align-items:center; justify-content:center; font-size:40px; }
+  .item.on { background:#fff1dc; }
+  .item.on .num { background:var(--accent); color:#fff; }
+  .rule { display:flex; justify-content:space-between; align-items:center; border-radius:28px; padding:12px 34px; margin-top:14px; font-size:42px; font-weight:900; line-height:1.4; background:#f6eee2; }
+
+  /* takeaway */
+  .tk-label { font-size:56px; font-weight:900; color:var(--accent); text-align:center; }
+  .tk-big { font-size:150px; font-weight:900; text-align:center; direction:ltr; line-height:1.2; margin:20px 0; }
+  .tk-text { font-size:52px; font-weight:800; text-align:center; line-height:1.6; }
+  .tk-follow { margin-top:70px; font-size:44px; font-weight:800; color:var(--muted); text-align:center; }
+
+  /* captions */
+  #captions { position:absolute; bottom:200px; left:60px; right:60px; text-align:center; font-size:62px; font-weight:900; line-height:1.5; height:200px; }
+  #captions span { opacity:.25; display:inline-block; margin:0 6px; }
+  #captions span.on { opacity:1; }
+  #captions span.now { color:var(--accent); transform:scale(1.1); }
+</style>
+</head>
+<body>
+<div id="header"><div class="series" id="series"></div><div class="ep" id="epchip"></div></div>
+<div id="topic"></div>
+<div id="stage"></div>
+<div id="captions"></div>
+<div id="ref"></div>
+
+<script>
+const L = window.LESSON, D = window.DATA, W = D.words;
+const $ = (s, r = document) => r.querySelector(s);
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+const tl = gsap.timeline({ paused: true });
+const updaters = [];   // functions re-run on every frame (counters, gauges)
+
+// ---- cue(): the moment a word is spoken. Cues are resolved in spoken order. ----
+const norm = (s) => s.replace(/[ً-ْـ]/g, '').replace(/[.,،:؛!؟"'()]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+let cursor = 0, lastT = 0;
+function cue(c) {
+  if (typeof c === 'number') return (lastT = c);
+  const n = norm(c);
+  for (let i = cursor; i < W.length; i++) {
+    if (norm(W[i].word).includes(n)) { cursor = i + 1; return (lastT = W[i].start); }
+  }
+  console.warn('cue not found: ' + c + ' (placed 1s after previous)');
+  return (lastT = lastT + 1);
+}
+
+// ---- chrome ----
+$('#series').textContent = L.series || 'درس إيكو سريع 🫀';
+$('#epchip').textContent = 'الحلقة ' + L.episode;
+$('#topic').textContent = L.topic;
+$('#ref').textContent = L.reference ? 'المرجع: ' + L.reference : '';
+
+// ---- scene builders: each returns the scene element and adds its own step tweens ----
+const builders = {
+  title(s) {
+    return el(`<div class="scene"><div class="t-ep">الحلقة ${L.episode}</div>
+      <div class="t-title">${s.title}</div><div class="t-en">${s.en || ''}</div><div class="t-icon">${s.icon || '🫀'}</div></div>`);
+  },
+
+  gauge(s, node) {
+    node = el(`<div class="scene gauge"><div class="card">${s.heading ? `<h3>${s.heading}</h3>` : ''}
+      <svg viewBox="0 0 320 180">
+        <path d="M20 160 A140 140 0 0 1 300 160" fill="none" stroke="#efe4d3" stroke-width="26" stroke-linecap="round"/>
+        <path class="arc" d="M20 160 A140 140 0 0 1 300 160" fill="none" stroke="#7bbfae" stroke-width="26" stroke-linecap="round"/>
+      </svg>
+      <div class="g-value">0${s.unit || '%'}</div><div class="g-method">${s.method || ''}</div>
+      <div class="chip">&nbsp;</div></div></div>`);
+    const arc = $('.arc', node), val = $('.g-value', node), chip = $('.chip', node);
+    const max = s.max || 100, st = { v: 0 }, len = 440;   // arc length of the semicircle path
+    arc.style.strokeDasharray = len;
+    updaters.push(() => { val.textContent = Math.round(st.v) + (s.unit || '%'); arc.style.strokeDashoffset = len * (1 - st.v / max); });
+    (s.steps || []).forEach((p) => {
+      const t = cue(p.cue);
+      tl.to(st, { v: p.value, duration: 1.2, ease: 'power2.inOut' }, t)
+        .to(arc, { stroke: p.color, duration: .5 }, t);
+      if (p.label) tl.set(chip, { textContent: p.label, color: p.color, backgroundColor: p.bg || '#f6eee2' }, t)
+        .fromTo(chip, { scale: 0 }, { scale: 1, duration: .5, ease: 'back.out(3)', immediateRender: false }, t);
+      if (p.shake) tl.to(node.firstChild, { x: 12, yoyo: true, repeat: 5, duration: .06 }, t + .4);
+    });
+    return node;
+  },
+
+  doppler(s) {
+    // Continuous-wave spectral Doppler, flow away from transducer (below baseline). 0–maxV m/s over 420 px.
+    const maxV = s.scale || 5, H = 420, base = 60, W0 = 900, beats = 4;
+    const y = (v) => base + (v / maxV) * H;
+    let d = '', peaks = [];
+    for (let b = 0; b < beats; b++) {
+      const x0 = 80 + b * 205, w = 140;
+      d += `M${x0} ${base} `;
+      for (let k = 0; k <= 30; k++) {
+        const u = k / 30, shape = Math.pow(Math.sin(Math.PI * Math.pow(u, s.latePeak ? 0.75 : 1.25)), 0.85);
+        d += `L${(x0 + u * w).toFixed(1)} ${y(s.vmax * shape).toFixed(1)} `;
+      }
+      d += 'Z ';
+      peaks.push(x0 + w * (s.latePeak ? 0.6 : 0.42));
+    }
+    const ticks = Array.from({ length: maxV + 1 }, (_, v) =>
+      `<line x1="40" x2="${W0}" y1="${y(v)}" y2="${y(v)}" stroke="#2a2f36" stroke-width="1"/>
+       <text x="${W0 + 10}" y="${y(v) + 9}" fill="#7d8794" font-size="26" font-family="Cairo">-${v}</text>`).join('');
+    const node = el(`<div class="scene"><div class="card"><h3>${s.heading || ''}</h3>
+      <div class="echo"><svg viewBox="0 0 980 ${H + 120}">
+        ${ticks}<text x="${W0 + 6}" y="40" fill="#7d8794" font-size="24" font-family="Cairo">m/s</text>
+        <defs><clipPath id="sweep"><rect class="sweep" x="0" y="0" width="0" height="${H + 120}"/></clipPath>
+          <linearGradient id="spec" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#9fb3c8" stop-opacity=".55"/></linearGradient></defs>
+        <path d="${d}" fill="url(#spec)" clip-path="url(#sweep)"/>
+        <line x1="40" x2="${W0}" y1="${base}" y2="${base}" stroke="#5fd38d" stroke-width="3"/>
+        <g class="peak" opacity="0">
+          <line x1="40" x2="${W0}" y1="${y(s.vmax)}" y2="${y(s.vmax)}" stroke="#ffd166" stroke-width="3" stroke-dasharray="12 10"/>
+          <circle cx="${peaks[2]}" cy="${y(s.vmax)}" r="12" fill="#ffd166"/>
+          <text x="60" y="${y(s.vmax) + 52}" fill="#ffd166" font-size="46" font-weight="900" font-family="Cairo">Vmax = ${s.vmax} m/s</text>
+        </g>
+      </svg></div>
+      <div class="formula" style="opacity:0">${s.formula || ''}</div></div></div>`);
+    tl.to($('.sweep', node), { attr: { width: 980 }, duration: 2.2, ease: 'none' }, lastT + .3);
+    (s.steps || []).forEach((p) => {
+      const t = cue(p.cue);
+      if (p.show === 'peak') tl.fromTo($('.peak', node), { opacity: 0 }, { opacity: 1, duration: .5, immediateRender: false }, t);
+      if (p.show === 'formula') tl.fromTo($('.formula', node), { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .6, ease: 'back.out', immediateRender: false }, t);
+    });
+    return node;
+  },
+
+  grade(s) {
+    const head = `<tr><th></th>${s.columns.map((c, i) => `<th class="${i === s.columns.length - 1 ? 'sev' : ''}">${c}</th>`).join('')}</tr>`;
+    const rows = s.rows.map((r) => `<tr><td>${r.name}</td>${r.values.map((v) => `<td><span class="ltr">${v}</span></td>`).join('')}</tr>`).join('');
+    const node = el(`<div class="scene"><div class="card"><h3>${s.heading || ''}</h3><table>${head}${rows}</table></div></div>`);
+    const trs = node.querySelectorAll('tr');
+    s.rows.forEach((_, i) => gsap.set(trs[i + 1], { opacity: .35 }));
+    (s.steps || []).forEach((p) => {
+      const t = cue(p.cue), tr = trs[p.row + 1], cell = tr.lastElementChild;
+      tl.to(tr, { opacity: 1, duration: .3 }, t)
+        .call(() => cell.classList.add('hl'), null, t)
+        .fromTo(cell, { scale: 1 }, { scale: 1.12, yoyo: true, repeat: 1, duration: .25, immediateRender: false }, t);
+    });
+    return node;
+  },
+
+  checklist(s) {
+    const items = s.items.map((it, i) => `<div class="item"><div class="num">${i + 1}</div><div>${it}</div></div>`).join('');
+    const rules = (s.rules || []).map((r) => `<div class="rule" style="opacity:0;color:${r.color}"><span>${r.if}</span><span>← ${r.then}</span></div>`).join('');
+    const node = el(`<div class="scene"><div class="card"><h3>${s.heading || ''}</h3>${items}${rules}</div></div>`);
+    const its = node.querySelectorAll('.item'), rs = node.querySelectorAll('.rule');
+    (s.steps || []).forEach((p) => {
+      const t = cue(p.cue);
+      if (p.tick !== undefined) tl.call(() => its[p.tick].classList.add('on'), null, t)
+        .fromTo(its[p.tick], { x: 0 }, { x: -24, yoyo: true, repeat: 1, duration: .2, immediateRender: false }, t);
+      if (p.rule !== undefined) tl.fromTo(rs[p.rule], { opacity: 0, scale: .8 }, { opacity: 1, scale: 1, duration: .5, ease: 'back.out(2)', immediateRender: false }, t);
+    });
+    return node;
+  },
+
+  takeaway(s) {
+    return el(`<div class="scene"><div class="card"><div class="tk-label">الخلاصة 💡</div>
+      <div class="tk-big">${s.big || ''}</div><div class="tk-text">${s.text || ''}</div></div>
+      <div class="tk-follow">${s.follow || 'تابعونا للحلقة القادمة'}</div></div>`);
+  },
+};
+
+// ---- build scenes in spoken order and chain transitions ----
+const stage = $('#stage');
+let prev = null;
+L.scenes.forEach((s, i) => {
+  const t = i === 0 ? 0 : cue(s.cue);
+  const node = builders[s.type](s);
+  stage.appendChild(node);
+  if (prev) tl.to(prev, { autoAlpha: 0, y: -80, duration: .4, ease: 'power2.in' }, t);
+  tl.fromTo(node, { autoAlpha: 0, y: 80 }, { autoAlpha: 1, y: 0, duration: .6, ease: 'power3.out', immediateRender: false }, t + (prev ? .3 : 0));
+  if (s.type === 'title') {
+    tl.fromTo('#header, #topic', { autoAlpha: 0 }, { autoAlpha: 0, duration: .01, immediateRender: false }, t);
+  } else if (prev && prev.dataset.type === 'title') {
+    tl.fromTo('#header, #topic', { autoAlpha: 0, y: -40 }, { autoAlpha: 1, y: 0, duration: .5, immediateRender: false }, t + .2);
+  }
+  node.dataset.type = s.type;
+  prev = node;
+});
+gsap.set('#header, #topic', { autoAlpha: L.scenes[0].type === 'title' ? 0 : 1 });
+tl.set({}, {}, D.duration);
+
+// ---- Whisper-timed karaoke captions ----
+const capEl = $('#captions'), CHUNK = 5;
+function captions(t) {
+  let i = W.findIndex((w) => w.end > t); if (i < 0) i = W.length - 1;
+  const start = Math.floor(i / CHUNK) * CHUNK;
+  capEl.innerHTML = W.slice(start, start + CHUNK).map((w, k) =>
+    `<span class="${w.start <= t ? (start + k === i ? 'on now' : 'on') : ''}">${w.word}</span>`).join(' ');
+}
+
+window.renderAt = (t) => { tl.seek(t, false); updaters.forEach((u) => u()); captions(t); };
+window.renderAt(0);
+</script>
+</body>
+</html>

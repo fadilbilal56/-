@@ -1,0 +1,18 @@
+{
+  "episode": 1,
+  "topic": "الكسر القذفي · LVEF",
+  "reference": "ASE/EACVI Chamber Quantification 2015 · ESC Heart Failure 2021",
+  "script": "الكسر القذفي، أهم رقم في تقرير الإيكو. نقيسه بطريقة سيمبسون ثنائية المستوى. الطبيعي من اثنين وخمسين إلى اثنين وسبعين بالمئة عند الرجال، ومن أربعة وخمسين إلى أربعة وسبعين عند النساء. إذا كان أربعين أو أقل فهو قصور قلب بكسر منخفض. من واحد وأربعين إلى تسعة وأربعين كسر منخفض قليلاً. وخمسين أو أكثر كسر محفوظ. الخلاصة: الحدّان المهمان أربعون وخمسون.",
+  "scenes": [
+    { "type": "title", "title": "الكسر القذفي", "en": "Ejection Fraction", "icon": "🫀" },
+    { "type": "gauge", "cue": "نقيسه", "heading": "LVEF", "method": "Simpson biplane", "steps": [
+      { "cue": "الطبيعي", "value": 62, "color": "#2f7d6b", "bg": "#dff1ec", "label": "طبيعي 52–72٪ (رجال)" },
+      { "cue": "النساء", "value": 64, "color": "#2f7d6b", "bg": "#dff1ec", "label": "طبيعي 54–74٪ (نساء)" },
+      { "cue": "أربعين", "value": 32, "color": "#b23b27", "bg": "#fbe1dc", "label": "HFrEF  ≤ 40%", "shake": true },
+      { "cue": "واحد", "value": 45, "color": "#b7791f", "bg": "#fbeed5", "label": "HFmrEF  41–49%" },
+      { "cue": "وخمسين", "value": 58, "color": "#2b6cb0", "bg": "#dfeaf7", "label": "HFpEF  ≥ 50%" }
+    ]},
+    { "type": "takeaway", "cue": "الخلاصة", "big": "40 | 50",
+      "text": "<span class='ltr'>≤ 40%</span> منخفض<br><span class='ltr'>41–49%</span> منخفض قليلاً<br><span class='ltr'>≥ 50%</span> محفوظ" }
+  ]
+}
