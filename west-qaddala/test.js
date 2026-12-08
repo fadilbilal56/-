@@ -1,4 +1,4 @@
-const { Game } = require('./game');
+const { Game } = require('../docs/game.js');
 let games = 0, rounds = 0;
 for (let n = 0; n < 300; n++) {
   const g = new Game(); g.startRound();

@@ -1,5 +1,6 @@
 // منطق لعبة الويست السوداني (4 لاعبين، فريقين، مزايدة على عدد الأكلات، واختيار البوهية/الحكم)
 'use strict';
+(() => {
 
 const SUITS = ['S', 'H', 'D', 'C']; // سبيت، هارت، ديمن، شريا
 const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; // 11=J 12=Q 13=K 14=A
@@ -264,4 +265,7 @@ class Game {
   }
 }
 
-module.exports = { Game, SUITS, suitOf, rankOf, teamOf };
+if (typeof module !== 'undefined' && module.exports) module.exports = { Game, SUITS, suitOf, rankOf, teamOf };
+else self.WQ = { Game, SUITS, suitOf, rankOf, teamOf };
+
+})();

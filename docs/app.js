@@ -12,28 +12,151 @@
     get room() { return sessionStorage.wq_room || ''; }, set room(v) { v ? sessionStorage.wq_room = v : sessionStorage.removeItem('wq_room'); }
   };
 
-  let ws, S = null, pending = null, lastPhase = null, lastTrickKey = '', shownResult = 0;
+  let S = null, lastPhase = null, lastTrickKey = '', shownResult = 0;
+  let net = null, probeWait = null, busy = false;
 
-  // ===== الاتصال =====
-  function connect() {
-    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    ws = new WebSocket(`${proto}://${location.host}`);
-    ws.onopen = () => {
-      ws.send(JSON.stringify({ t: 'hello', id: store.id }));
-      if (pending) { send(pending); pending = null; }
-      else if (store.room) send({ t: 'join', code: store.room, name: store.name });
-    };
-    ws.onmessage = e => {
-      const m = JSON.parse(e.data);
-      if (m.t === 'state') onState(m);
-      else if (m.t === 'error') { toast(m.msg); if (m.msg.includes('ما موجودة')) { store.room = ''; show('home'); } }
-      else if (m.t === 'chat') bubble(m.seat, m.text);
-    };
-    ws.onclose = () => setTimeout(connect, 1500);
+  // ===== الاتصال المباشر بين الموبايلات (بدون سيرفر) =====
+  const QS = new URLSearchParams(location.search);
+  const PEER_OPTS = (() => {
+    const o = { debug: 0, config: { iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] } };
+    const ps = QS.get('ps'); // للتجربة فقط
+    if (ps) { const [host, port] = ps.split(':'); Object.assign(o, { host, port: +port, path: '/', secure: false }); }
+    return o;
+  })();
+  const pid = code => 'wq-qaddala-' + code.toLowerCase();
+  const rndCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+
+  function onMessage(m) {
+    if (m.t === 'state') onState(m);
+    else if (m.t === 'error') toast(m.msg);
+    else if (m.t === 'chat') bubble(m.seat, m.text);
+    else if (m.t === 'probe' && probeWait) probeWait(m.ok);
+  }
+  function deliver(id, m) { // من الطاولة للاعب
+    if (id === store.id) setTimeout(() => onMessage(m), 0);
+    else { const c = net && net.conns && net.conns.get(id); if (c && c.open) c.send(m); }
   }
   function send(m) {
-    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ name: store.name, ...m }));
-    else pending = m;
+    m = { name: store.name, ...m };
+    if (!net) return;
+    if (net.mode === 'host') net.room.handle(store.id, m);
+    else if (net.conn && net.conn.open) net.conn.send(m);
+  }
+  function closeNet() {
+    if (!net) return;
+    const n = net; net = null;
+    if (n.room) clearTimeout(n.room.timer);
+    try { n.peer && n.peer.destroy(); } catch (e) {}
+  }
+
+  // أكون صاحب الطاولة
+  function hostRoom(code, isPublic, offline) {
+    return new Promise((resolve, reject) => {
+      const room = new WQRoom(code, isPublic, deliver);
+      const me = { mode: 'host', room, conns: new Map(), code };
+      if (offline) { net = me; return resolve(); }
+      const peer = new Peer(pid(code), PEER_OPTS);
+      me.peer = peer;
+      let opened = false;
+      peer.on('open', () => { opened = true; net = me; resolve(); });
+      peer.on('error', e => { if (!opened) { peer.destroy(); reject(e.type || 'error'); } });
+      peer.on('disconnected', () => { if (net === me && !peer.destroyed) setTimeout(() => peer.reconnect(), 1000); });
+      peer.on('connection', c => {
+        c.on('data', m => {
+          if (!m || typeof m !== 'object') return;
+          if (m.t === 'hello') { c.cid = String(m.id || '').slice(0, 40); me.conns.set(c.cid, c); return; }
+          if (c.cid) room.handle(c.cid, m);
+        });
+        c.on('close', () => { if (c.cid && me.conns.get(c.cid) === c) { me.conns.delete(c.cid); room.disconnect(c.cid); } });
+      });
+    });
+  }
+
+  // أدخل طاولة زول تاني
+  function connectTo(code, timeout = 10000) {
+    return new Promise((resolve, reject) => {
+      const peer = new Peer(PEER_OPTS);
+      let done = false;
+      const fail = why => { if (done) return; done = true; peer.destroy(); reject(why); };
+      const timer = setTimeout(() => fail('timeout'), timeout);
+      peer.on('error', e => fail(e.type === 'peer-unavailable' ? 'notfound' : e.type || 'error'));
+      peer.on('open', () => {
+        const conn = peer.connect(pid(code), { reliable: true, serialization: 'json' });
+        conn.on('open', () => {
+          if (done) return; done = true; clearTimeout(timer);
+          conn.send({ t: 'hello', id: store.id });
+          resolve({ peer, conn });
+        });
+      });
+    });
+  }
+  function attachClient(code, peer, conn) {
+    const me = { mode: 'client', peer, conn, code };
+    net = me;
+    conn.on('data', m => net === me && onMessage(m));
+    conn.on('close', () => {
+      if (net !== me) return;
+      toast('الاتصال قطع، بنحاول نرجّعك...');
+      closeNet();
+      reconnect(code, 0);
+    });
+  }
+  async function reconnect(code, n) {
+    if (n >= 6 || net) { if (!net) { toast('صاحب الطاولة طلع أو النت قطع'); goHome(); } return; }
+    try { const { peer, conn } = await connectTo(code, 7000); attachClient(code, peer, conn); send({ t: 'join' }); }
+    catch (e) { setTimeout(() => reconnect(code, n + 1), 2500); }
+  }
+
+  async function joinTable(code) {
+    if (busy) return; busy = true; toast('بنوصّلك بالطاولة...');
+    try {
+      const { peer, conn } = await connectTo(code);
+      attachClient(code, peer, conn);
+      send({ t: 'join' });
+    } catch (e) {
+      store.room = '';
+      toast(e === 'notfound' ? 'الطاولة دي ما موجودة أو صاحبها قفلها' : 'ما قدرنا نوصل، جرّب تاني');
+    }
+    busy = false;
+  }
+  async function createTable() {
+    if (busy) return; busy = true; toast('بنجهّز الطاولة...');
+    for (let i = 0; i < 4; i++) {
+      try { await hostRoom(rndCode(), false); send({ t: 'join' }); busy = false; return; } catch (e) { if (e !== 'unavailable-id') break; }
+    }
+    busy = false; toast('ما قدرنا نعمل الطاولة، اتأكد من النت وجرّب تاني');
+  }
+  async function solo() {
+    closeNet();
+    await hostRoom('SOLO', false, true);
+    send({ t: 'join' }); send({ t: 'start' });
+  }
+  async function quickMatch() {
+    if (busy) return; busy = true; toast('بندوّر ليك على طاولة...');
+    const N = 6;
+    // نسأل كل الطاولات العامة في نفس الوقت، وأول واحدة فيها مكان ندخلها
+    const probe = k => connectTo('PUB' + k, 6000).then(c => new Promise((res, rej) => {
+      const t = setTimeout(() => { c.peer.destroy(); rej('no'); }, 3000);
+      c.conn.on('data', m => { if (m && m.t === 'probe') { clearTimeout(t); if (m.ok) res({ k, ...c }); else { c.peer.destroy(); rej('full'); } } });
+      c.conn.send({ t: 'probe' });
+    }));
+    const tries = [];
+    for (let k = 1; k <= N; k++) tries.push(probe(k));
+    let found = null;
+    try { found = await Promise.any(tries); } catch (e) {}
+    if (found) {
+      Promise.allSettled(tries).then(rs => rs.forEach(r => r.status === 'fulfilled' && r.value !== found && r.value.peer.destroy()));
+      attachClient('PUB' + found.k, found.peer, found.conn); send({ t: 'join' }); busy = false; return;
+    }
+    for (let k = 1; k <= N; k++) {
+      try { await hostRoom('PUB' + k, true); send({ t: 'join' }); busy = false; return; } catch (e) { if (e !== 'unavailable-id') break; }
+    }
+    busy = false; toast('ما قدرنا نوصل، اتأكد من النت وجرّب تاني');
+  }
+  function goHome() {
+    closeNet(); store.room = ''; S = null; lastTrickKey = ''; shownResult = 0; closeModal();
+    history.replaceState(null, '', location.pathname + (QS.get('ps') ? '?ps=' + QS.get('ps') : '')); show('home');
   }
 
   // ===== أدوات =====
@@ -54,12 +177,12 @@
   }
   const suitHtml = s => `<span class="suit ${s === 'H' || s === 'D' ? 'sred' : ''}">${SUIT[s]}</span> ${SUIT_NAME[s]}`;
   const vibrate = ms => navigator.vibrate && navigator.vibrate(ms);
-  function inviteLink() { return `${location.origin}/r/${S.room.code}`; }
+  function inviteLink() { return `${location.origin}${location.pathname}?r=${S.room.code}${QS.get('ps') ? '&ps=' + QS.get('ps') : ''}`; }
 
   // ===== استقبال الحالة =====
   function onState(m) {
     S = m;
-    store.room = m.room.code;
+    if (net && net.mode === 'client') store.room = m.room.code;
     const g = m.game;
     if (g.phase === 'lobby') { renderLobby(); show('lobby'); }
     else { renderTable(); show('table'); }
@@ -90,9 +213,9 @@
       box.appendChild(d);
     });
     const empty = S.players.filter(p => !p).length;
-    $('#startBtn').classList.toggle('hidden', !isHost || S.room.isPublic);
+    $('#startBtn').classList.toggle('hidden', !isHost);
     $('#lobbyHint').textContent = S.room.isPublic
-      ? `بندوّر ليك على لاعبين... (${4 - empty}/4) اللعب بيبدأ براهو لما تكتمل الطاولة`
+      ? `بندوّر ليك على لاعبين... (${4 - empty}/4) اللعب بيبدأ براهو لما تكتمل الطاولة${isHost ? '، أو ابدأ هسي والكمبيوتر بيكمّل' : ''}`
       : isHost ? (empty ? `المقاعد الفاضية (${empty}) بيقعد فيها الكمبيوتر لو بدأت هسي` : 'الطاولة كاملة، يلا ابدأ!')
         : 'مستنين صاحب الطاولة يبدأ اللعب...';
   }
@@ -321,12 +444,14 @@
     const a = e.target.closest('[data-act]'); if (!a) return;
     const act = a.dataset.act;
     switch (act) {
-      case 'create': case 'quick': case 'solo': if (needName()) send({ t: act }); break;
+      case 'create': if (needName()) createTable(); break;
+      case 'quick': if (needName()) quickMatch(); break;
+      case 'solo': if (needName()) solo(); break;
       case 'join': {
         if (!needName()) return;
         const c = $('#codeInput').value.trim().toUpperCase();
         if (c.length < 4) return toast('اكتب كود الطاولة');
-        send({ t: 'join', code: c }); break;
+        joinTable(c); break;
       }
       case 'rules': openModal(rulesHtml()); break;
       case 'share': share(); break;
@@ -344,8 +469,9 @@
   });
   function leave() {
     if (S && S.game.phase !== 'lobby' && S.game.phase !== 'gameEnd' && !confirm('متأكد عايز تطلع؟ الكمبيوتر بيكمل مكانك')) return;
-    send({ t: 'leave' }); store.room = ''; S = null; lastTrickKey = ''; shownResult = 0; closeModal();
-    history.replaceState(null, '', '/'); show('home');
+    if (net && net.mode === 'host' && net.peer && S && S.players.some((p, i) => p && !p.bot && i !== S.you) && !confirm('إنت صاحب الطاولة، لو طلعت الطاولة بتقفل عند الكل. متأكد؟')) return;
+    send({ t: 'leave' });
+    setTimeout(goHome, 150);
   }
 
   // ===== التثبيت على الموبايل =====
@@ -361,17 +487,16 @@
     const h = $('#installHint'); h.classList.remove('hidden');
     h.innerHTML = '📲 عشان تنزّله على الآيفون: اضغط زر المشاركة <b>⬆︎</b> في سفاري، وبعدها <b>«إضافة إلى الشاشة الرئيسية»</b>';
   }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
   // ===== البداية =====
   $('#nameInput').value = store.name;
   renderQuickChat();
-  const m = location.pathname.match(/^\/r\/([A-Z0-9]{4,6})/i);
-  if (m) {
-    const code = m[1].toUpperCase();
-    $('#codeInput').value = code;
-    if (store.name) { store.room = code; }
+  const rc = (QS.get('r') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (rc) {
+    $('#codeInput').value = rc;
+    if (store.name) joinTable(rc);
     else toast('اكتب اسمك واضغط «ادخل» عشان تقعد في الطاولة');
-  }
-  connect();
+  } else if (store.room) joinTable(store.room);
+  window.addEventListener('pagehide', () => { if (net && net.mode === 'host') closeNet(); });
 })();
