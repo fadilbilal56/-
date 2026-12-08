@@ -1,0 +1,24 @@
+{
+  "episode": 2,
+  "badge": "Coming soon",
+  "lang": "en",
+  "topic": "Severe Aortic Stenosis",
+  "reference": "",
+  "script": "Peak velocity, 4.3 meters per second. Is this severe aortic stenosis? Three numbers decide it. And one trap can fool you, even with a low gradient. The full episode is coming soon. Subscribe so you don't miss it.",
+  "scenes": [
+    { "type": "doppler", "heading": "Is this severe?", "vmax": 4.3, "scale": 5, "latePeak": true,
+      "steps": [ { "cue": "4.3", "show": "peak" } ] },
+    { "type": "grade", "cue": "Three", "heading": "3 numbers decide it",
+      "columns": ["Mild", "Moderate", "Severe"],
+      "rows": [
+        { "name": "Vmax (m/s)", "values": ["2.6–2.9", "3.0–3.9", "?"] },
+        { "name": "Mean PG (mmHg)", "values": ["< 20", "20–39", "?"] },
+        { "name": "AVA (cm²)", "values": ["> 1.5", "1.0–1.5", "?"] }
+      ],
+      "steps": [ { "cue": "numbers", "row": 0 }, { "cue": "decide", "row": 1 }, { "cue": "it", "row": 2 } ] },
+    { "type": "takeaway", "cue": "trap", "label": "⚠️ The trap", "big": "Low gradient",
+      "text": "…but still severe?", "follow": "" },
+    { "type": "cta", "cue": "full", "top": "FULL EPISODE", "big": "COMING<br>SOON",
+      "channel": "Cardiology Simplified<br>with Dr. Elfadil Bilal", "button": "Subscribe 🔔" }
+  ]
+}

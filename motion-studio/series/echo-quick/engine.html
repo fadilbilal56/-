@@ -65,6 +65,12 @@
   .tk-text { font-size:52px; font-weight:800; text-align:center; line-height:1.6; }
   .tk-follow { margin-top:70px; font-size:44px; font-weight:800; color:var(--muted); text-align:center; }
 
+  /* call to action */
+  .cta-top { font-size:64px; font-weight:900; letter-spacing:4px; color:var(--muted); }
+  .cta-big { font-size:150px; font-weight:900; line-height:1.05; text-align:center; color:var(--accent); margin:10px 0 40px; }
+  .cta-channel { font-size:46px; font-weight:800; text-align:center; line-height:1.4; }
+  .cta-sub { margin-top:60px; display:flex; align-items:center; gap:24px; background:#cc0000; color:#fff; font-size:60px; font-weight:900; padding:18px 60px; border-radius:60px; box-shadow:0 14px 40px rgba(204,0,0,.35); }
+
   /* captions */
   #captions { position:absolute; bottom:200px; left:60px; right:60px; text-align:center; font-size:62px; font-weight:900; line-height:1.5; height:200px; }
   #captions span { opacity:.25; display:inline-block; margin:0 6px; }
@@ -101,7 +107,7 @@ function cue(c) {
 
 // ---- chrome ----
 $('#series').textContent = L.series || 'Quick Echo Lesson 🫀';
-$('#epchip').textContent = 'Episode ' + L.episode;
+$('#epchip').textContent = L.badge || 'Episode ' + L.episode;
 $('#topic').textContent = L.topic;
 $('#ref').textContent = L.reference ? 'Reference: ' + L.reference : '';
 
@@ -206,9 +212,21 @@ const builders = {
   },
 
   takeaway(s) {
-    return el(`<div class="scene"><div class="card"><div class="tk-label">Key takeaway 💡</div>
+    return el(`<div class="scene"><div class="card"><div class="tk-label">${s.label || 'Key takeaway 💡'}</div>
       <div class="tk-big">${s.big || ''}</div><div class="tk-text">${s.text || ''}</div></div>
-      <div class="tk-follow">${s.follow || 'See you in the next episode'}</div></div>`);
+      <div class="tk-follow">${s.follow ?? 'See you in the next episode'}</div></div>`);
+  },
+
+  cta(s) {
+    const node = el(`<div class="scene"><div class="cta-top">${s.top || 'FULL EPISODE'}</div>
+      <div class="cta-big">${s.big || 'COMING<br>SOON'}</div>
+      <div class="cta-channel">${s.channel || ''}</div>
+      <div class="cta-sub">${s.button || 'Subscribe 🔔'}</div></div>`);
+    const t = lastT;
+    tl.fromTo($('.cta-big', node), { scale: .5, opacity: 0 }, { scale: 1, opacity: 1, duration: .8, ease: 'back.out(2.5)', immediateRender: false }, t + .5)
+      .fromTo($('.cta-sub', node), { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: .6, ease: 'back.out(2)', immediateRender: false }, t + 1.2)
+      .to($('.cta-sub', node), { scale: 1.08, yoyo: true, repeat: 7, duration: .35, ease: 'sine.inOut' }, t + 2);
+    return node;
   },
 };
 
