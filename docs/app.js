@@ -167,15 +167,16 @@
   const myTeam = () => S.you % 2;
   const pname = s => (S.players[s] && S.players[s].name) || '...';
   const isRed = c => c[0] === 'H' || c[0] === 'D';
+  const suitCls = s => s === 'H' || s === 'D' ? 'sred' : s === 'C' ? 'sgreen' : 'sblack';
   function cardEl(c, cls = '') {
     const r = parseInt(c.slice(1), 10), rk = RANK[r] || r, face = r > 10;
     const el = document.createElement('div');
-    el.className = `card ${isRed(c) ? 'red' : ''} ${face ? 'face' : ''} ${cls}`;
+    el.className = `card ${isRed(c) ? 'red' : c[0] === 'C' ? 'green' : ''} ${face ? 'face' : ''} ${cls}`;
     el.innerHTML = `<div class="tl">${rk}<small>${SUIT[c[0]]}</small></div><div class="ct">${face ? rk + SUIT[c[0]] : SUIT[c[0]]}</div>`;
     el.dataset.c = c;
     return el;
   }
-  const suitHtml = s => `<span class="suit ${s === 'H' || s === 'D' ? 'sred' : ''}">${SUIT[s]}</span> ${SUIT_NAME[s]}`;
+  const suitHtml = s => `<span class="suit ${s === 'S' ? '' : suitCls(s)}">${SUIT[s]}</span> ${SUIT_NAME[s]}`;
   const vibrate = ms => navigator.vibrate && navigator.vibrate(ms);
   function inviteLink() { return `${location.origin}${location.pathname}?r=${S.room.code}${QS.get('ps') ? '&ps=' + QS.get('ps') : ''}`; }
 
@@ -318,7 +319,7 @@
       p.innerHTML = `<p>إنت طلبت ${g.highBid}، اختار البوهية (الحكم)</p>`;
       const row = document.createElement('div'); row.className = 'suits';
       ['S', 'H', 'C', 'D'].forEach(s => {
-        const x = document.createElement('button'); x.className = 'btn ' + (s === 'H' || s === 'D' ? 'sred' : 'sblack');
+        const x = document.createElement('button'); x.className = 'btn ' + suitCls(s);
         const n = g.hand.filter(c => c[0] === s).length;
         x.innerHTML = `${SUIT[s]}<small>${SUIT_NAME[s]} (${n})</small>`; x.onclick = () => send({ t: 'trump', s });
         row.appendChild(x);
@@ -399,7 +400,7 @@
     }
     if (g.history.length) {
       h += `<h3>سجل النقاط</h3><div class="res"><table><tr><th>الجولة</th><th>الطلب</th><th>نحنا</th><th>هم</th></tr>`;
-      g.history.forEach((r, i) => { h += `<tr><td>${i + 1}</td><td>${r.bid} ${SUIT[r.trump]} ${r.made ? '✔' : '✘'}</td><td>${num(r.scores[mt])}</td><td>${num(r.scores[1 - mt])}</td></tr>`; });
+      g.history.forEach((r, i) => { h += `<tr><td>${i + 1}</td><td>${r.bid} <span class="suit ${r.trump === 'S' ? '' : suitCls(r.trump)}">${SUIT[r.trump]}</span> ${r.made ? '✔' : '✘'}</td><td>${num(r.scores[mt])}</td><td>${num(r.scores[1 - mt])}</td></tr>`; });
       h += `</table></div>`;
     }
     h += `<button class="btn" id="mInvite">📤 أدعو زول للطاولة (يقعد مكان الكمبيوتر)</button>
