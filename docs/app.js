@@ -13,8 +13,8 @@
   };
   const sv = s => `<svg class="sv" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${SUIT_PATH[s]}</svg>`;
   // أسماء الطلبات بالسوداني
-  const bidName = b => b === 8 ? 'مربوطة' : b === 13 ? 'سيك' : String(b);
-  const bidTxt = b => b === 8 || b === 13 ? `${bidName(b)} (${b})` : String(b);
+  const bidName = b => b === 8 ? 'مربوطة' : String(b);
+  const bidTxt = b => b === 8 ? `${bidName(b)} (${b})` : String(b);
   // ستيكرات سودانية (الترتيب مهم: الكمبيوتر بيرسلها برقمها)
   const STICKERS = [
     { t: 'سيك', e: '🔥', c: 'st0' }, { t: 'ماسورة', e: '🚰', c: 'st1' }, { t: 'زوووط', e: '💨', c: 'st2' },
@@ -338,7 +338,7 @@
 
   // ===== استقبال الحالة =====
   // ===== نطق الطلبات بصوت =====
-  const BID_WORDS = { 0: 'باصْ', 7: 'سبعة', 8: 'مربوطة', 9: 'تسعة', 10: 'عشرة', 11: 'حداشرْ', 12: 'اطناشرْ', 13: 'سيكْ' };
+  const BID_WORDS = { 0: 'باصْ', 7: 'سبعة', 8: 'مربوطة', 9: 'تسعة', 10: 'عشرة', 11: 'حداشرْ', 12: 'اطناشرْ', 13: 'تلتاشرْ' };
   const SAY = { on: localStorage.wq_say !== '0', voice: null, prev: null, round: -1 };
   const tts = window.speechSynthesis;
   function pickVoice() {
@@ -513,7 +513,7 @@
       const p = document.createElement('div'); p.className = 'panel';
       p.innerHTML = `<p>${g.highBid ? `أعلى طلب ${bidTxt(g.highBid)} (${esc(pname(g.bidder))})، ` : ''}كم أكلة بتطلب؟</p>`;
       const row = document.createElement('div'); row.className = 'bids';
-      g.legalBids.forEach(b => { const x = document.createElement('button'); x.className = 'btn'; x.innerHTML = b === 8 || b === 13 ? `<span class="bn">${bidName(b)}</span><small>${b}</small>` : b; if (b === 8 || b === 13) x.classList.add('named'); x.onclick = () => send({ t: 'bid', v: b }); row.appendChild(x); });
+      g.legalBids.forEach(b => { const x = document.createElement('button'); x.className = 'btn'; x.innerHTML = b === 8 ? `<span class="bn">${bidName(b)}</span><small>${b}</small>` : b; if (b === 8) x.classList.add('named'); x.onclick = () => send({ t: 'bid', v: b }); row.appendChild(x); });
       const ps = document.createElement('button'); ps.className = 'btn pass'; ps.textContent = 'باص'; ps.onclick = () => send({ t: 'bid', v: 0 });
       row.appendChild(ps); p.appendChild(row); box.appendChild(p);
     } else if (g.phase === 'trump') {
@@ -610,15 +610,15 @@
     return `<h2>📖 قوانين ويست قدالة</h2>
     <h3>اللاعبين</h3><ul><li>أربعة لاعبين، كل اتنين قاعدين قصاد بعض فريق واحد.</li><li>الكوتشينة 52 ورقة، كل لاعب بياخد 13 ورقة.</li></ul>
     <h3>المزايدة (الطلب)</h3><ul><li>كل لاعب بدوره يا يطلب عدد أكلات (من 7 لحدي 13) أعلى من الطلب الفات، يا يقول باص.</li>
-    <li>الزول القال باص بيطلع من المزايدة. آخر زول فاضل بطلبه هو اللي بياخد الطلب.</li><li>لو الكل قال باص الورق بيتوزع من جديد. طلب 8 اسمه <b>مربوطة</b>، وطلب 13 اسمه <b>سيك</b> (تاكل الـ13 أكلة كلها والفريق التاني صفر).</li></ul>
+    <li>الزول القال باص بيطلع من المزايدة. آخر زول فاضل بطلبه هو اللي بياخد الطلب.</li><li>لو الكل قال باص الورق بيتوزع من جديد. طلب 8 اسمه <b>مربوطة</b>. ولو فريق أكل الـ13 أكلة كلها والفريق التاني صفر، ده اسمه <b>سيك</b>.</li></ul>
     <h3>البوهية (الحكم)</h3><ul><li>صاحب الطلب بيختار البوهية، وهو اللي بيبدأ اللعب.</li></ul>
     <h3>اللعب</h3><ul><li>لازم تنزل من نفس لون الورقة الأولى لو عندك.</li><li>لو ما عندك، تقدر تقطع بالبوهية أو ترمي أي ورقة.</li>
     <li>الأكلة لأعلى بوهية، ولو ما في بوهية لأعلى ورقة من اللون الأول. صاحب الأكلة بيبدأ التانية.</li></ul>
     <h3>الحساب</h3><ul><li>لو فريق الطلب جاب طلبه أو أكتر: بياخد عدد الأكلات الجابها.</li>
-    <li>لو وقع: بيتخصم منه قدر الطلب، والفريق التاني بياخد أكلاته.</li><li>السيك (13) لو نجح بـ 26 ولو وقع بـ -26.</li>
+    <li>لو وقع: بيتخصم منه قدر الطلب، والفريق التاني بياخد أكلاته.</li><li>طلب 13 لو نجح بـ 26 ولو وقع بـ -26.</li>
     <li>أول فريق يوصل <b>31</b> بيفوز بالجيم.</li></ul>
     <h3>😄 الستيكرات</h3><ul><li>اضغط 💬 فوق على الشمال واختار ستيكر: سيك، ماسورة، زوووط، بل شديد، زميل موية نار، الليلة إلا تطير. بيظهر كبير في نص الطاولة عند الكل.</li></ul>
-    <h3>🔊 صوت الطلبات</h3><ul><li>كل ما زول يطلب، الموبايل بيقول الطلب بصوت (سبعة، مربوطة، تسعة... سيك، باص). تقدر تقفله من القائمة ⋯.</li></ul>
+    <h3>🔊 صوت الطلبات</h3><ul><li>كل ما زول يطلب، الموبايل بيقول الطلب بصوت (سبعة، مربوطة، تسعة، عشرة، حداشر، اطناشر، تلتاشر، باص). تقدر تقفله من القائمة ⋯.</li></ul>
     <h3>🎤 المايك</h3><ul><li>اضغط زر 🎤 في الطاولة عشان تتكلم، واضغطه تاني عشان تقفله. الدائرة الخضراء حول الاسم معناها الزول ده بيتكلم.</li><li>عايز تكتم زول؟ اضغط على صورته، واضغط تاني عشان ترجّع صوته.</li><li>في اللعب ضد الكمبيوتر ما في مايك.</li></ul>
     <button class="btn primary" onclick="document.getElementById('modal').classList.add('hidden')">تمام</button>`;
   }
