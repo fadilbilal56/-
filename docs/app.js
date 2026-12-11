@@ -12,6 +12,13 @@
     C: '<circle cx="50" cy="27" r="21"/><circle cx="26" cy="58" r="21"/><circle cx="74" cy="58" r="21"/><circle cx="50" cy="52" r="12"/><path d="M46 56c-1 18-5 30-13 40h34c-8-10-12-22-13-40z"/>'
   };
   const sv = s => `<svg class="sv" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${SUIT_PATH[s]}</svg>`;
+  // أسماء الطلبات بالسوداني
+  const bidName = b => b === 8 ? 'مربوطة' : b === 13 ? 'سيك' : String(b);
+  const bidTxt = b => b === 8 || b === 13 ? `${bidName(b)} (${b})` : String(b);
+  // ستيكرات سودانية (الترتيب مهم: الكمبيوتر بيرسلها برقمها)
+  const STICKERS = [
+    { t: 'سيك', e: '🔥', c: 'st0' }, { t: 'ماسورة', e: '🚰', c: 'st1' }, { t: 'زوووط', e: '💨', c: 'st2' },
+    { t: 'بل شديد', e: '💦', c: 'st3' }, { t: 'زميل موية نار', e: '🤝', c: 'st4' }, { t: 'الليلة إلا تطير', e: '✈️', c: 'st5' }];
   const PHRASES = ['يلا يا زول 😄', 'أكلة سمحة 👏', 'ركّز معاي!', 'شيل بالحكم 💪', 'هههه 😂', 'الله يعينك 🙏', 'دي عليك 😎'];
 
   const store = {
@@ -38,7 +45,7 @@
   function onMessage(m) {
     if (m.t === 'state') onState(m);
     else if (m.t === 'error') toast(m.msg);
-    else if (m.t === 'chat') bubble(m.seat, m.text);
+    else if (m.t === 'chat') bubble(m.seat, m.text, m.stk);
     else if (m.t === 'probe' && probeWait) probeWait(m.ok);
   }
   function deliver(id, m) { // من الطاولة للاعب
@@ -386,7 +393,7 @@
       const tt = g.tricksWon;
       const bt = g.bidder % 2;
       const teamT = tt[bt] + tt[bt + 2];
-      c.innerHTML = `<b>${esc(pname(g.bidder))}</b> طلب <b>${g.highBid}</b>${g.trump ? ' · البوهية ' + suitHtml(g.trump) : ''}${g.phase === 'playing' ? ` · أكلوا <b>${teamT}</b>` : ''}`;
+      c.innerHTML = `<b>${esc(pname(g.bidder))}</b> طلب <b>${bidTxt(g.highBid)}</b>${g.trump ? ' · البوهية ' + suitHtml(g.trump) : ''}${g.phase === 'playing' ? ` · أكلوا <b>${teamT}</b>` : ''}`;
     } else c.textContent = g.phase === 'bidding' ? `الجولة ${g.round} · المزايدة` : '';
 
     // اللاعبين
@@ -396,8 +403,8 @@
       const team = s % 2;
       const tricks = g.tricksWon[s];
       let info = '';
-      if (g.phase === 'bidding' || g.phase === 'trump') info = bid === null ? '' : bid === 0 ? '<span>باص</span>' : `<span class="badge">${bid}</span>`;
-      else info = `<span>🂠 ${tricks}</span>${s === g.bidder ? `<span class="badge">${g.highBid}</span>` : ''}`;
+      if (g.phase === 'bidding' || g.phase === 'trump') info = bid === null ? '' : bid === 0 ? '<span>باص</span>' : `<span class="badge">${bidName(bid)}</span>`;
+      else info = `<span>🂠 ${tricks}</span>${s === g.bidder ? `<span class="badge">${bidName(g.highBid)}</span>` : ''}`;
       const bubbleOld = el.querySelector('.bubble');
       el.className = `player p${rel(s)} team${team} ${g.turn === s ? 'turn' : ''} ${V.talking.has(s) ? 'talk' : ''}`;
       el.onclick = p.pid && s !== S.you ? () => toggleMute(s) : null;
@@ -460,14 +467,14 @@
     if (g.turn !== S.you) return;
     if (g.phase === 'bidding') {
       const p = document.createElement('div'); p.className = 'panel';
-      p.innerHTML = `<p>${g.highBid ? `أعلى طلب ${g.highBid} (${esc(pname(g.bidder))})، ` : ''}كم أكلة بتطلب؟</p>`;
+      p.innerHTML = `<p>${g.highBid ? `أعلى طلب ${bidTxt(g.highBid)} (${esc(pname(g.bidder))})، ` : ''}كم أكلة بتطلب؟</p>`;
       const row = document.createElement('div'); row.className = 'bids';
-      g.legalBids.forEach(b => { const x = document.createElement('button'); x.className = 'btn'; x.textContent = b; x.onclick = () => send({ t: 'bid', v: b }); row.appendChild(x); });
+      g.legalBids.forEach(b => { const x = document.createElement('button'); x.className = 'btn'; x.innerHTML = b === 8 || b === 13 ? `<span class="bn">${bidName(b)}</span><small>${b}</small>` : b; if (b === 8 || b === 13) x.classList.add('named'); x.onclick = () => send({ t: 'bid', v: b }); row.appendChild(x); });
       const ps = document.createElement('button'); ps.className = 'btn pass'; ps.textContent = 'باص'; ps.onclick = () => send({ t: 'bid', v: 0 });
       row.appendChild(ps); p.appendChild(row); box.appendChild(p);
     } else if (g.phase === 'trump') {
       const p = document.createElement('div'); p.className = 'panel';
-      p.innerHTML = `<p>إنت طلبت ${g.highBid}، اختار البوهية (الحكم)</p>`;
+      p.innerHTML = `<p>إنت طلبت ${bidTxt(g.highBid)}، اختار البوهية (الحكم)</p>`;
       const row = document.createElement('div'); row.className = 'suits';
       ['S', 'H', 'C', 'D'].forEach(s => {
         const x = document.createElement('button'); x.className = 'btn ' + suitCls(s);
@@ -531,7 +538,9 @@
     } else {
       html += `<h2>نهاية الجولة ${g.round}</h2>`;
     }
-    html += `<p>${esc(pname(r.bidder))} (${mine ? 'فريقنا' : 'الفريق التاني'}) طلب <b>${r.bid}</b> ${suitHtml(r.trump)} وجاب <b>${r.teamTricks[bt]}</b> — <b class="${r.made === mine ? 'good' : 'bad'}">${r.made ? 'نجح الطلب ✔' : 'وقع الطلب ✘'}</b></p>
+    const sweep = r.teamTricks.indexOf(13);
+    if (sweep >= 0) html += `<div class="sikBanner">🔥 سيك! ${sweep === mt ? 'أكلتوا الـ13 كلها' : 'أكلوا الـ13 كلها'} 🔥</div>`;
+    html += `<p>${esc(pname(r.bidder))} (${mine ? 'فريقنا' : 'الفريق التاني'}) طلب <b>${bidTxt(r.bid)}</b> ${suitHtml(r.trump)} وجاب <b>${r.teamTricks[bt]}</b> — <b class="${r.made === mine ? 'good' : 'bad'}">${r.made ? 'نجح الطلب ✔' : 'وقع الطلب ✘'}</b></p>
       <table><tr><th></th><th>نحنا</th><th>هم</th></tr>
       <tr><td>الأكلات</td><td>${r.teamTricks[mt]}</td><td>${r.teamTricks[1 - mt]}</td></tr>
       <tr><td>نقاط الجولة</td><td class="${r.delta[mt] < 0 ? 'bad' : 'good'}">${fmt(r.delta[mt])}</td><td class="${r.delta[1 - mt] < 0 ? 'bad' : 'good'}">${fmt(r.delta[1 - mt])}</td></tr>
@@ -557,13 +566,14 @@
     return `<h2>📖 قوانين ويست قدالة</h2>
     <h3>اللاعبين</h3><ul><li>أربعة لاعبين، كل اتنين قاعدين قصاد بعض فريق واحد.</li><li>الكوتشينة 52 ورقة، كل لاعب بياخد 13 ورقة.</li></ul>
     <h3>المزايدة (الطلب)</h3><ul><li>كل لاعب بدوره يا يطلب عدد أكلات (من 7 لحدي 13) أعلى من الطلب الفات، يا يقول باص.</li>
-    <li>الزول القال باص بيطلع من المزايدة. آخر زول فاضل بطلبه هو اللي بياخد الطلب.</li><li>لو الكل قال باص الورق بيتوزع من جديد. طلب 13 اسمه <b>كبوت</b>.</li></ul>
+    <li>الزول القال باص بيطلع من المزايدة. آخر زول فاضل بطلبه هو اللي بياخد الطلب.</li><li>لو الكل قال باص الورق بيتوزع من جديد. طلب 8 اسمه <b>مربوطة</b>، وطلب 13 اسمه <b>سيك</b> (تاكل الـ13 أكلة كلها والفريق التاني صفر).</li></ul>
     <h3>البوهية (الحكم)</h3><ul><li>صاحب الطلب بيختار البوهية، وهو اللي بيبدأ اللعب.</li></ul>
     <h3>اللعب</h3><ul><li>لازم تنزل من نفس لون الورقة الأولى لو عندك.</li><li>لو ما عندك، تقدر تقطع بالبوهية أو ترمي أي ورقة.</li>
     <li>الأكلة لأعلى بوهية، ولو ما في بوهية لأعلى ورقة من اللون الأول. صاحب الأكلة بيبدأ التانية.</li></ul>
     <h3>الحساب</h3><ul><li>لو فريق الطلب جاب طلبه أو أكتر: بياخد عدد الأكلات الجابها.</li>
-    <li>لو وقع: بيتخصم منه قدر الطلب، والفريق التاني بياخد أكلاته.</li><li>الكبوت (13) لو نجح بـ 26 ولو وقع بـ -26.</li>
+    <li>لو وقع: بيتخصم منه قدر الطلب، والفريق التاني بياخد أكلاته.</li><li>السيك (13) لو نجح بـ 26 ولو وقع بـ -26.</li>
     <li>أول فريق يوصل <b>31</b> بيفوز بالجيم.</li></ul>
+    <h3>😄 الستيكرات</h3><ul><li>اضغط 💬 فوق على الشمال واختار ستيكر: سيك، ماسورة، زوووط، بل شديد، زميل موية نار، الليلة إلا تطير. بيظهر كبير في نص الطاولة عند الكل.</li></ul>
     <h3>🎤 المايك</h3><ul><li>اضغط زر 🎤 في الطاولة عشان تتكلم، واضغطه تاني عشان تقفله. الدائرة الخضراء حول الاسم معناها الزول ده بيتكلم.</li><li>عايز تكتم زول؟ اضغط على صورته، واضغط تاني عشان ترجّع صوته.</li><li>في اللعب ضد الكمبيوتر ما في مايك.</li></ul>
     <button class="btn primary" onclick="document.getElementById('modal').classList.add('hidden')">تمام</button>`;
   }
@@ -577,7 +587,7 @@
     }
     if (g.history.length) {
       h += `<h3>سجل النقاط</h3><div class="res"><table><tr><th>الجولة</th><th>الطلب</th><th>نحنا</th><th>هم</th></tr>`;
-      g.history.forEach((r, i) => { h += `<tr><td>${i + 1}</td><td>${r.bid} <span class="suit ${r.trump === 'S' ? '' : suitCls(r.trump)}">${sv(r.trump)}</span> ${r.made ? '✔' : '✘'}</td><td>${num(r.scores[mt])}</td><td>${num(r.scores[1 - mt])}</td></tr>`; });
+      g.history.forEach((r, i) => { h += `<tr><td>${i + 1}</td><td>${bidName(r.bid)} <span class="suit ${r.trump === 'S' ? '' : suitCls(r.trump)}">${sv(r.trump)}</span> ${r.made ? '✔' : '✘'}</td><td>${num(r.scores[mt])}</td><td>${num(r.scores[1 - mt])}</td></tr>`; });
       h += `</table></div>`;
     }
     h += `<button class="btn" id="mInvite">📤 أدعو زول للطاولة (يقعد مكان الكمبيوتر)</button>
@@ -587,8 +597,19 @@
   }
 
   // ===== الدردشة السريعة =====
-  function bubble(seat, text) {
+  function showSticker(seat, i) {
+    const st = STICKERS[i]; if (!S || !st) return;
+    const felt = document.querySelector('.felt'); if (!felt) return;
+    felt.querySelectorAll('.stickerShow').forEach(x => x.remove());
+    const d = document.createElement('div'); d.className = 'stickerShow';
+    d.innerHTML = `<div class="sticker ${st.c}"><span class="se">${st.e}</span><span class="stx">${st.t}</span></div><div class="sfrom">${esc(pname(seat))}</div>`;
+    felt.appendChild(d); vibrate(40);
+    setTimeout(() => d.classList.add('out'), 2300);
+    setTimeout(() => d.remove(), 2700);
+  }
+  function bubble(seat, text, stk) {
     if (!S) return;
+    if (stk !== undefined && stk !== null) return showSticker(seat, stk);
     const el = $('#p' + rel(seat)); if (!el) return;
     el.querySelectorAll('.bubble').forEach(b => b.remove());
     const b = document.createElement('div'); b.className = 'bubble'; b.textContent = text; el.appendChild(b);
@@ -598,6 +619,14 @@
     const q = $('#quickChat'); q.innerHTML = '';
     const btn = document.createElement('button'); btn.className = 'icon'; btn.textContent = '💬';
     const opts = document.createElement('div'); opts.className = 'opts hidden';
+    const grid = document.createElement('div'); grid.className = 'stkGrid';
+    STICKERS.forEach((st, i) => {
+      const b = document.createElement('button'); b.className = 'sticker mini ' + st.c;
+      b.innerHTML = `<span class="se">${st.e}</span><span class="stx">${st.t}</span>`;
+      b.onclick = () => { send({ t: 'chat', text: '', stk: i }); opts.classList.add('hidden'); };
+      grid.appendChild(b);
+    });
+    opts.appendChild(grid);
     PHRASES.forEach(p => { const b = document.createElement('button'); b.textContent = p; b.onclick = () => { send({ t: 'chat', text: p }); opts.classList.add('hidden'); }; opts.appendChild(b); });
     btn.onclick = () => opts.classList.toggle('hidden');
     q.appendChild(btn); q.appendChild(opts);

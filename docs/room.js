@@ -35,7 +35,7 @@
       clearTimeout(this.timer);
       const g = this.game;
       if (g.phase === 'playing' && g.trick.length === 4) {
-        this.timer = setTimeout(() => { g.collectTrick(); this.broadcast(); this.tick(); }, 1300);
+        this.timer = setTimeout(() => { g.collectTrick(); this.broadcast(); if (g.phase === 'roundEnd' || g.phase === 'gameEnd') this.botReact(); this.tick(); }, 1300);
         return;
       }
       if (!['bidding', 'trump', 'playing'].includes(g.phase)) return;
@@ -50,6 +50,22 @@
         else if (g.phase === 'playing') g.play(s, g.botPlay(s));
         this.broadcast(); this.tick();
       }, away ? 2500 : 800 + Math.random() * 500);
+    }
+
+    // ستيكر من الكمبيوتر بعد الجولة: 0 سيك، 1 ماسورة، 3 بل شديد، 4 زميل موية نار، 5 الليلة إلا تطير
+    sticker(seat, stk) {
+      this.seats.forEach(p => p && !p.bot && this.online.has(p.id) && this.sendTo(p.id, { t: 'chat', seat, text: '', stk }));
+    }
+    botReact() {
+      const g = this.game, r = g.roundResult; if (!r) return;
+      const bt = r.bidder % 2, bots = t => [t, t + 2].filter(s => this.seats[s] && this.seats[s].bot);
+      let seat = -1, stk = -1;
+      const sweep = r.teamTricks.indexOf(13);
+      if (g.phase === 'gameEnd' && bots(g.winner).length) { seat = bots(g.winner)[0]; stk = 5; }
+      else if (sweep >= 0 && bots(sweep).length) { seat = bots(sweep)[0]; stk = 0; }
+      else if (!r.made && bots(1 - bt).length) { seat = bots(1 - bt)[0]; stk = r.teamTricks[bt] <= r.bid - 3 ? 3 : 1; }
+      else if (r.made && !this.seats[r.bidder].bot && this.seats[(r.bidder + 2) % 4] && this.seats[(r.bidder + 2) % 4].bot) { seat = (r.bidder + 2) % 4; stk = 4; }
+      if (seat >= 0) setTimeout(() => this.sticker(seat, stk), 700);
     }
 
     startGame() {
@@ -124,7 +140,8 @@
         case 'chat':
           if (seat >= 0) {
             const text = String(m.text || '').slice(0, 80);
-            this.seats.forEach(p => p && !p.bot && this.online.has(p.id) && this.sendTo(p.id, { t: 'chat', seat, text }));
+            const stk = Number.isInteger(m.stk) && m.stk >= 0 && m.stk < 20 ? m.stk : undefined;
+            this.seats.forEach(p => p && !p.bot && this.online.has(p.id) && this.sendTo(p.id, { t: 'chat', seat, text, stk }));
           }
           return;
         default: return;

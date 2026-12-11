@@ -214,3 +214,35 @@ input:focus { border-color: var(--gold2); }
 .micPill b { font-size: 14px; }
 .micPill.on { background: #3f8a6c; color: #fff; box-shadow: 0 0 0 3px #6fcf9766, 0 3px 10px #0006; animation: pulse 1.6s infinite; }
 .micPill.na { background: var(--bg2); color: var(--muted); border: 1px solid var(--line); }
+
+/* أسماء الطلبات */
+.bids .btn.named { width: auto; padding: 4px 12px; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.bids .btn.named .bn { font-size: 15px; font-weight: 800; }
+.bids .btn.named small { font-size: 11px; opacity: .75; }
+.sikBanner { margin: 8px auto; padding: 8px 14px; border-radius: 14px; font-size: 22px; font-weight: 900; color: #fff;
+  background: linear-gradient(135deg, #e0682a, #b8403a); box-shadow: 0 4px 16px rgba(184,64,58,.4); animation: stkPop .5s ease-out; }
+
+/* الستيكرات */
+.sticker { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: #fff; font-weight: 900; border-radius: 22px; border: 3px solid #fff; padding: 10px 22px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.35); text-shadow: 0 2px 0 rgba(0,0,0,.25); transform: rotate(-5deg); }
+.sticker .se { font-size: 44px; line-height: 1; }
+.sticker .stx { font-size: 26px; white-space: nowrap; }
+.st0 { background: linear-gradient(135deg, #f0a03a, #c8442e); }
+.st1 { background: linear-gradient(135deg, #6f8aa3, #3e566b); }
+.st2 { background: linear-gradient(135deg, #a77bd1, #6a4596); }
+.st3 { background: linear-gradient(135deg, #47a6c9, #22708f); }
+.st4 { background: linear-gradient(135deg, #3fb07a, #19744a); }
+.st5 { background: linear-gradient(135deg, #d4b26a, #9c7a35); }
+.stickerShow { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  pointer-events: none; z-index: 30; animation: stkPop .45s cubic-bezier(.2,1.6,.4,1); transition: opacity .35s, transform .35s; }
+.stickerShow.out { opacity: 0; transform: scale(.8); }
+.stickerShow .sfrom { margin-top: 8px; background: rgba(0,0,0,.45); color: #fff; padding: 2px 10px; border-radius: 10px; font-size: 13px; }
+@keyframes stkPop { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.quick-chat .opts { max-height: 70vh; overflow-y: auto; }
+.stkGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.quick-chat .opts .sticker.mini { padding: 6px 4px; border-radius: 12px; border-width: 2px; transform: none; text-align: center; gap: 0; }
+.sticker.mini .se { font-size: 22px; } .sticker.mini .stx { font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .stickerShow, .sikBanner { animation: none; } }
+.quick-chat { align-items: flex-end; z-index: 40; }
+.quick-chat .opts { width: 250px; }
