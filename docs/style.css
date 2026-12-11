@@ -169,7 +169,7 @@ input:focus { border-color: var(--gold2); }
 .sred { color: var(--red); } .sblack { color: var(--black); }
 .sgreen { color: #6fcf97; } .suits .btn.sgreen { color: var(--green); }
 
-.quick-chat { position: absolute; top: calc(var(--safe-t) + 128px); left: 16px; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
+.quick-chat { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
 .quick-chat .opts { display: flex; flex-direction: column; gap: 4px; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
 .quick-chat .opts button { padding: 6px 10px; font-size: 14px; text-align: right; border-radius: 8px; }
 .quick-chat .opts button:active { background: var(--line); }
@@ -208,3 +208,9 @@ input:focus { border-color: var(--gold2); }
 .player[onclick], .player { cursor: default; }
 .icon.mic.na { opacity: .55; }
 .ver { text-align: center; color: var(--muted); font-size: 12px; margin: 0; opacity: .7; }
+.meRow { position: relative; display: flex; justify-content: center; align-items: center; min-height: 44px; }
+.micPill { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 6px;
+  background: var(--gold); color: #1d1a12; border-radius: 22px; padding: 8px 14px; font-size: 18px; font-weight: 700; box-shadow: 0 3px 10px #0006; z-index: 6; }
+.micPill b { font-size: 14px; }
+.micPill.on { background: #3f8a6c; color: #fff; box-shadow: 0 0 0 3px #6fcf9766, 0 3px 10px #0006; animation: pulse 1.6s infinite; }
+.micPill.na { background: var(--bg2); color: var(--muted); border: 1px solid var(--line); }

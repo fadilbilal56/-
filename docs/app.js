@@ -292,7 +292,7 @@
     b.classList.toggle('hidden', !S || S.game.phase === 'lobby');
     b.classList.toggle('na', !voiceOn());
     b.classList.toggle('on', !!V.mic);
-    b.innerHTML = V.mic ? '🎤' : '<span class="x">🎤</span>';
+    b.innerHTML = V.mic ? '🎤 <b>المايك شغال</b>' : '🎤 <b>اتكلم</b>';
     b.setAttribute('aria-label', V.mic ? 'اقفل المايك' : 'افتح المايك');
     if (ok && !V.hinted) { V.hinted = true; setTimeout(() => toast('اضغط 🎤 عشان تتكلم مع الطاولة'), 1500); }
   }
@@ -335,7 +335,7 @@
     if (net && net.mode === 'client') store.room = m.room.code;
     const g = m.game;
     if (g.phase === 'lobby') { renderLobby(); show('lobby'); }
-    else { renderTable(); show('table'); }
+    else { show('table'); renderTable(); }
     voiceSync(); renderMic();
     if (g.turn === m.you && lastPhase !== null && ['bidding', 'trump', 'playing'].includes(g.phase)) vibrate(30);
     lastPhase = g.phase;
@@ -600,8 +600,8 @@
     const opts = document.createElement('div'); opts.className = 'opts hidden';
     PHRASES.forEach(p => { const b = document.createElement('button'); b.textContent = p; b.onclick = () => { send({ t: 'chat', text: p }); opts.classList.add('hidden'); }; opts.appendChild(b); });
     btn.onclick = () => opts.classList.toggle('hidden');
-    const mic = document.createElement('button'); mic.className = 'icon mic hidden'; mic.id = 'micBtn'; mic.onclick = toggleMic;
-    q.appendChild(mic); q.appendChild(btn); q.appendChild(opts);
+    q.appendChild(btn); q.appendChild(opts);
+    $('#micBtn').onclick = toggleMic;
   }
 
   // ===== المشاركة =====
