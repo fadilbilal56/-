@@ -23,7 +23,7 @@
     fillBots() { this.seats.forEach((s, i) => { if (!s) this.makeBot(i); }); }
 
     broadcast() {
-      const players = this.seats.map(s => s && { name: s.name, bot: !!s.bot, online: s.bot || this.online.has(s.id) });
+      const players = this.seats.map(s => s && { name: s.name, bot: !!s.bot, online: s.bot || this.online.has(s.id), pid: !s.bot && this.online.has(s.id) ? s.pid || null : null, mic: !!s.mic });
       const hostSeat = this.seatOf(this.hostId);
       this.seats.forEach((p, seat) => {
         if (!p || p.bot || !this.online.has(p.id)) return;
@@ -118,6 +118,9 @@
           if (g.phase === 'roundEnd') g.startRound();
           else if (g.phase === 'gameEnd' && isHost) { this.game = new WQ.Game(g.rules); this.game.startRound(); }
           break;
+        case 'voice': // معرّف الاتصال الصوتي وحالة المايك
+          if (seat >= 0) { this.seats[seat].pid = String(m.pid || '').slice(0, 64) || null; this.seats[seat].mic = !!m.mic; this.broadcast(); }
+          return;
         case 'chat':
           if (seat >= 0) {
             const text = String(m.text || '').slice(0, 80);

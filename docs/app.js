@@ -54,6 +54,7 @@
   function closeNet() {
     if (!net) return;
     const n = net; net = null;
+    voiceStop();
     if (n.room) clearTimeout(n.room.timer);
     try { n.peer && n.peer.destroy(); } catch (e) {}
   }
@@ -167,6 +168,144 @@
     history.replaceState(null, '', location.pathname + (QS.get('ps') ? '?ps=' + QS.get('ps') : '')); show('home');
   }
 
+
+  // ===== المايك (صوت مباشر بين الموبايلات) =====
+  const V = { calls: new Map(), mic: null, silent: null, ctx: null, talking: new Set(), muted: new Set(), meters: new Map(), timer: null, hinted: false };
+  function vctx() {
+    if (!V.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) V.ctx = new AC(); }
+    if (V.ctx && V.ctx.state === 'suspended') V.ctx.resume().catch(() => {});
+    return V.ctx;
+  }
+  function silentTrack() {
+    if (V.silent && V.silent.readyState === 'live') return V.silent;
+    const c = vctx();
+    V.silent = c ? c.createMediaStreamDestination().stream.getAudioTracks()[0] : null;
+    return V.silent;
+  }
+  const outTrack = () => (V.mic && V.mic.readyState === 'live' ? V.mic : silentTrack());
+  const voiceOn = () => !!(net && net.peer && net.peer.id && !net.peer.destroyed);
+  function meter(key, stream) {
+    const c = vctx(); if (!c || V.meters.has(key)) return;
+    try {
+      const src = c.createMediaStreamSource(stream), an = c.createAnalyser();
+      an.fftSize = 512; src.connect(an);
+      V.meters.set(key, { an, buf: new Uint8Array(an.fftSize), src });
+    } catch (e) {}
+    if (!V.timer) V.timer = setInterval(tickMeters, 180);
+  }
+  function tickMeters() {
+    if (!S) return;
+    const now = new Set();
+    V.meters.forEach((m, key) => {
+      m.an.getByteTimeDomainData(m.buf);
+      let sum = 0; for (const v of m.buf) { const d = v - 128; sum += d * d; }
+      if (Math.sqrt(sum / m.buf.length) > 6) {
+        const seat = key === 'me' ? (V.mic ? S.you : -1) : S.players.findIndex(p => p && p.pid === key);
+        if (seat >= 0 && !V.muted.has(seat)) now.add(seat);
+      }
+    });
+    for (let s = 0; s < 4; s++) {
+      const el = S && $('#p' + rel(s)); if (el) el.classList.toggle('talk', now.has(s));
+    }
+    V.talking = now;
+  }
+  function playRemote(pid, stream) {
+    const v = V.calls.get(pid); if (!v) return;
+    if (!v.audio) { v.audio = document.createElement('audio'); v.audio.autoplay = true; v.audio.playsInline = true; v.audio.setAttribute('playsinline', ''); document.body.appendChild(v.audio); }
+    v.audio.srcObject = stream;
+    const seat = S ? S.players.findIndex(p => p && p.pid === pid) : -1;
+    v.audio.muted = V.muted.has(seat);
+    v.audio.play().catch(() => {});
+    meter(pid, stream);
+  }
+  function hookCall(pid, call) {
+    const old = V.calls.get(pid);
+    if (old && old.call !== call) { try { old.call.close(); } catch (e) {} }
+    const v = old || {}; v.call = call; V.calls.set(pid, v);
+    call.on('stream', st => playRemote(pid, st));
+    call.on('close', () => dropCall(pid, call));
+    call.on('error', () => dropCall(pid, call));
+  }
+  function dropCall(pid, call) {
+    const v = V.calls.get(pid); if (!v || (call && v.call !== call)) return;
+    try { v.call.close(); } catch (e) {}
+    if (v.audio) { v.audio.srcObject = null; v.audio.remove(); }
+    const m = V.meters.get(pid); if (m) { try { m.src.disconnect(); } catch (e) {} V.meters.delete(pid); }
+    V.calls.delete(pid);
+  }
+  function voiceAttach(peer) {
+    if (peer._wqv) return; peer._wqv = true;
+    peer.on('call', call => {
+      const t = outTrack();
+      call.answer(t ? new MediaStream([t]) : undefined);
+      hookCall(call.peer, call);
+    });
+  }
+  function voiceSync() {
+    if (!voiceOn() || !S) return;
+    const peer = net.peer, me = S.players[S.you];
+    voiceAttach(peer);
+    if (me && (me.pid !== peer.id || me.mic !== !!V.mic)) send({ t: 'voice', pid: peer.id, mic: !!V.mic });
+    const want = new Set();
+    S.players.forEach((p, i) => { if (p && i !== S.you && p.pid && p.online && !p.bot) want.add(p.pid); });
+    [...V.calls.keys()].forEach(pid => { if (!want.has(pid)) dropCall(pid); });
+    want.forEach(pid => {
+      if (V.calls.has(pid) || peer.id > pid) return; // الأصغر هو البيتصل، عشان ما يتصلوا الاتنين ببعض
+      const t = outTrack(); if (!t) return;
+      hookCall(pid, peer.call(pid, new MediaStream([t])));
+    });
+    V.calls.forEach((v, pid) => { if (v.audio) v.audio.muted = V.muted.has(S.players.findIndex(p => p && p.pid === pid)); });
+    renderMic();
+  }
+  function setOut() {
+    const t = outTrack(); if (!t) return;
+    V.calls.forEach(v => {
+      const pc = v.call && v.call.peerConnection; if (!pc) return;
+      pc.getSenders().forEach(sn => { if (!sn.track || sn.track.kind === 'audio') sn.replaceTrack(t).catch(() => {}); });
+    });
+  }
+  async function toggleMic() {
+    vctx();
+    if (V.mic) {
+      V.mic.stop(); V.mic = null;
+      const m = V.meters.get('me'); if (m) { try { m.src.disconnect(); } catch (e) {} V.meters.delete('me'); }
+      setOut(); voiceSync(); toast('المايك اتقفل'); return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('الموبايل ده ما بيدعم المايك هنا');
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      V.mic = st.getAudioTracks()[0];
+      meter('me', st);
+      setOut(); voiceSync(); toast('🎤 المايك شغال، اتكلم براحتك');
+    } catch (e) { toast('ما سمحت بالمايك. افتح إعدادات المتصفح واسمح بيهو'); }
+  }
+  function voiceStop() {
+    [...V.calls.keys()].forEach(pid => dropCall(pid));
+    if (V.mic) { V.mic.stop(); V.mic = null; }
+    V.meters.forEach(m => { try { m.src.disconnect(); } catch (e) {} });
+    V.meters.clear(); V.talking.clear(); V.muted.clear();
+  }
+  function renderMic() {
+    const b = $('#micBtn'); if (!b) return;
+    const ok = voiceOn() && S && S.game.phase !== 'lobby';
+    b.classList.toggle('hidden', !ok);
+    b.classList.toggle('on', !!V.mic);
+    b.innerHTML = V.mic ? '🎤' : '<span class="x">🎤</span>';
+    b.setAttribute('aria-label', V.mic ? 'اقفل المايك' : 'افتح المايك');
+    if (ok && !V.hinted) { V.hinted = true; setTimeout(() => toast('اضغط 🎤 عشان تتكلم مع الطاولة'), 1500); }
+  }
+  function toggleMute(seat) {
+    const p = S.players[seat]; if (!p || !p.pid || seat === S.you) return;
+    V.muted.has(seat) ? V.muted.delete(seat) : V.muted.add(seat);
+    toast(V.muted.has(seat) ? `🔇 كتمت صوت ${p.name}` : `🔊 رجّعت صوت ${p.name}`);
+    voiceSync(); renderTable();
+  }
+  // المتصفحات ما بتشغّل الصوت إلا بعد لمسة، فنعيد المحاولة مع كل لمسة
+  document.addEventListener('pointerdown', () => {
+    if (V.ctx && V.ctx.state === 'suspended') V.ctx.resume().catch(() => {});
+    V.calls.forEach(v => { if (v.audio && v.audio.paused) v.audio.play().catch(() => {}); });
+  }, true);
+
   // ===== أدوات =====
   function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); }
   let tt;
@@ -195,6 +334,7 @@
     const g = m.game;
     if (g.phase === 'lobby') { renderLobby(); show('lobby'); }
     else { renderTable(); show('table'); }
+    voiceSync();
     if (g.turn === m.you && lastPhase !== null && ['bidding', 'trump', 'playing'].includes(g.phase)) vibrate(30);
     lastPhase = g.phase;
   }
@@ -257,9 +397,10 @@
       if (g.phase === 'bidding' || g.phase === 'trump') info = bid === null ? '' : bid === 0 ? '<span>باص</span>' : `<span class="badge">${bid}</span>`;
       else info = `<span>🂠 ${tricks}</span>${s === g.bidder ? `<span class="badge">${g.highBid}</span>` : ''}`;
       const bubbleOld = el.querySelector('.bubble');
-      el.className = `player p${rel(s)} team${team} ${g.turn === s ? 'turn' : ''}`;
+      el.className = `player p${rel(s)} team${team} ${g.turn === s ? 'turn' : ''} ${V.talking.has(s) ? 'talk' : ''}`;
+      el.onclick = p.pid && s !== S.you ? () => toggleMute(s) : null;
       el.innerHTML = `<div class="av">${esc((p.name || '?').trim().charAt(0))}${p.online === false ? '<span class="off"></span>' : ''}</div>
-        <div class="nm">${esc(p.name || '')}${p.bot ? ' 🤖' : ''}${s === g.dealer ? ' 🃏' : ''}</div><div class="info">${info}</div>`;
+        <div class="nm">${V.muted.has(s) ? '🔇 ' : p.mic ? '🎤 ' : ''}${esc(p.name || '')}${p.bot ? ' 🤖' : ''}${s === g.dealer ? ' 🃏' : ''}</div><div class="info">${info}</div>`;
       if (bubbleOld) el.appendChild(bubbleOld);
     }
 
@@ -421,6 +562,7 @@
     <h3>الحساب</h3><ul><li>لو فريق الطلب جاب طلبه أو أكتر: بياخد عدد الأكلات الجابها.</li>
     <li>لو وقع: بيتخصم منه قدر الطلب، والفريق التاني بياخد أكلاته.</li><li>الكبوت (13) لو نجح بـ 26 ولو وقع بـ -26.</li>
     <li>أول فريق يوصل <b>31</b> بيفوز بالجيم.</li></ul>
+    <h3>🎤 المايك</h3><ul><li>اضغط زر 🎤 في الطاولة عشان تتكلم، واضغطه تاني عشان تقفله. الدائرة الخضراء حول الاسم معناها الزول ده بيتكلم.</li><li>عايز تكتم زول؟ اضغط على صورته، واضغط تاني عشان ترجّع صوته.</li><li>في اللعب ضد الكمبيوتر ما في مايك.</li></ul>
     <button class="btn primary" onclick="document.getElementById('modal').classList.add('hidden')">تمام</button>`;
   }
 
@@ -456,7 +598,8 @@
     const opts = document.createElement('div'); opts.className = 'opts hidden';
     PHRASES.forEach(p => { const b = document.createElement('button'); b.textContent = p; b.onclick = () => { send({ t: 'chat', text: p }); opts.classList.add('hidden'); }; opts.appendChild(b); });
     btn.onclick = () => opts.classList.toggle('hidden');
-    q.appendChild(opts); q.appendChild(btn);
+    const mic = document.createElement('button'); mic.className = 'icon mic hidden'; mic.id = 'micBtn'; mic.onclick = toggleMic;
+    q.appendChild(mic); q.appendChild(btn); q.appendChild(opts);
   }
 
   // ===== المشاركة =====
