@@ -338,7 +338,7 @@
 
   // ===== استقبال الحالة =====
   // ===== نطق الطلبات بصوت =====
-  const BID_WORDS = { 0: 'باص', 7: 'سبعة', 8: 'مربوطة', 9: 'تسعة', 10: 'عشرة', 11: 'حداشر', 12: 'اطناشر', 13: 'سيك' };
+  const BID_WORDS = { 0: 'باصْ', 7: 'سبعة', 8: 'مربوطة', 9: 'تسعة', 10: 'عشرة', 11: 'حداشرْ', 12: 'اطناشرْ', 13: 'سيكْ' };
   const SAY = { on: localStorage.wq_say !== '0', voice: null, prev: null, round: -1 };
   const tts = window.speechSynthesis;
   function pickVoice() {
