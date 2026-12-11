@@ -696,18 +696,47 @@
   }
 
   // ===== التثبيت على الموبايل =====
-  let deferred;
-  window.addEventListener('beforeinstallprompt', e => {
-    e.preventDefault(); deferred = e;
-    const h = $('#installHint'); h.classList.remove('hidden');
-    h.innerHTML = `<button class="btn small primary">📲 نزّل التطبيق على موبايلك</button>`;
-    h.firstChild.onclick = async () => { deferred.prompt(); await deferred.userChoice; h.classList.add('hidden'); };
-  });
+  let deferred = null;
+  const UA = navigator.userAgent;
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone) {
-    const h = $('#installHint'); h.classList.remove('hidden');
-    h.innerHTML = '📲 عشان تنزّله على الآيفون: اضغط زر المشاركة <b>⬆︎</b> في سفاري، وبعدها <b>«إضافة إلى الشاشة الرئيسية»</b>';
+  const isIOS = /iphone|ipad|ipod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|Telegram|; wv\)/i.test(UA);
+  const iosNotSafari = isIOS && /CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(UA);
+  function installSteps() {
+    const url = location.origin + location.pathname;
+    let h = '<h2>📲 نزّل ويست قدالة على موبايلك</h2>';
+    if (inApp) {
+      h += `<p>إنت فاتح الرابط <b>جوة تطبيق تاني</b> (زي واتساب أو فيسبوك)، ومن هنا ما بينزل كتطبيق.</p><ul>
+        <li>اضغط النقاط <b>⋮</b> أو <b>⋯</b> فوق، واختار <b>«فتح في المتصفح»</b> (${isIOS ? 'Safari' : 'Chrome'}).</li>
+        <li>أو انسخ الرابط وافتحه في ${isIOS ? '<b>Safari</b>' : '<b>Chrome</b>'}:</li></ul>
+        <div class="linkBox">${url}</div><button class="btn" id="cpApp">نسخ الرابط</button>`;
+    } else if (isIOS) {
+      h += `<ul><li>${iosNotSafari ? 'الأسهل تفتح الرابط في <b>Safari</b>. (لو في Chrome: اضغط زر المشاركة <b>⬆︎</b> جنب العنوان.)' : 'إنت في <b>Safari</b>، تمام 👍'}</li>
+        <li>اضغط زر المشاركة <b>⬆︎</b> (المربع والسهم، تحت في نص الشاشة أو جنب العنوان).</li>
+        <li>نزّل لتحت واختار <b>«إضافة إلى الشاشة الرئيسية»</b> (Add to Home Screen).</li>
+        <li>اضغط <b>«إضافة»</b> فوق، والأيقونة بتظهر في الشاشة زي أي تطبيق.</li></ul>`;
+    } else {
+      h += `<ul><li>افتح الرابط في <b>Chrome</b>.</li>
+        <li>اضغط النقاط التلاتة <b>⋮</b> فوق على اليمين.</li>
+        <li>اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>
+        <li>اضغط <b>«تثبيت»</b>، والأيقونة بتظهر مع تطبيقاتك.</li></ul>`;
+    }
+    h += '<p class="hint">التطبيق ما بياخد مساحة تقريباً، وبيتحدّث براهو.</p><button class="btn primary" id="okInst">تمام</button>';
+    openModal(h);
+    $('#okInst').onclick = closeModal;
+    const c = $('#cpApp'); if (c) c.onclick = () => navigator.clipboard?.writeText(url).then(() => toast('اتنسخ الرابط ✔'), () => toast(url));
   }
+  async function install() {
+    if (deferred) { deferred.prompt(); const r = await deferred.userChoice; deferred = null; if (r.outcome === 'accepted') { $('#installHint').classList.add('hidden'); toast('🎉 اتنزّل! لقاه في شاشة الموبايل'); } return; }
+    installSteps();
+  }
+  if (!standalone) {
+    const h = $('#installHint'); h.classList.remove('hidden');
+    h.innerHTML = '<button class="btn small primary" id="instBtn">📲 نزّل التطبيق على موبايلك</button>';
+    $('#instBtn').onclick = install;
+  }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
+  window.addEventListener('appinstalled', () => { $('#installHint').classList.add('hidden'); deferred = null; });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
   // ===== البداية =====
