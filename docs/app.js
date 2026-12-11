@@ -404,7 +404,7 @@
       const tricks = g.tricksWon[s];
       let info = '';
       if (g.phase === 'bidding' || g.phase === 'trump') info = bid === null ? '' : bid === 0 ? '<span>باص</span>' : `<span class="badge">${bidName(bid)}</span>`;
-      else info = `<span>🂠 ${tricks}</span>${s === g.bidder ? `<span class="badge">${bidName(g.highBid)}</span>` : ''}`;
+      else info = s === g.bidder ? `<span class="badge">${bidName(g.highBid)}</span>` : '';
       const bubbleOld = el.querySelector('.bubble');
       el.className = `player p${rel(s)} team${team} ${g.turn === s ? 'turn' : ''} ${V.talking.has(s) ? 'talk' : ''}`;
       el.onclick = p.pid && s !== S.you ? () => toggleMute(s) : null;
@@ -413,12 +413,25 @@
       if (bubbleOld) el.appendChild(bubbleOld);
     }
 
+    renderPiles();
     renderTrick();
     renderAction();
     renderHand();
     renderCenter();
     if (g.phase === 'roundEnd' || g.phase === 'gameEnd') showResult();
     else if (!$('#modal').classList.contains('hidden') && $('#sheet').dataset.kind === 'result') closeModal();
+  }
+
+  // أكلات كل فريق في كومة واحدة (مش مقسومة بين الشريكين)
+  function renderPiles() {
+    const g = S.game, mt = myTeam(), tw = g.tricksWon, on = g.phase !== 'bidding' && g.phase !== 'trump';
+    [['#pileUs', mt, 'أكلاتنا'], ['#pileThem', 1 - mt, 'أكلاتهم']].forEach(([id, t, lbl]) => {
+      const el = $(id), n = tw[t] + tw[t + 2];
+      el.classList.toggle('hidden', !on);
+      if (!on || el.dataset.n === String(n)) return;
+      el.dataset.n = n;
+      el.innerHTML = `<div class="stack">${Array.from({ length: n }, (_, i) => `<i style="--k:${i}"></i>`).join('')}</div><div class="pl"><b>${n}</b> ${lbl}</div>`;
+    });
   }
 
   function renderTrick() {
