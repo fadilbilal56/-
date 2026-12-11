@@ -337,8 +337,39 @@
   function inviteLink() { return `${location.origin}${location.pathname}?r=${S.room.code}${QS.get('ps') ? '&ps=' + QS.get('ps') : ''}`; }
 
   // ===== استقبال الحالة =====
+  // ===== نطق الطلبات بصوت =====
+  const BID_WORDS = { 0: 'باص', 7: 'سبعة', 8: 'مربوطة', 9: 'تسعة', 10: 'عشرة', 11: 'حداشر', 12: 'اطناشر', 13: 'سيك' };
+  const SAY = { on: localStorage.wq_say !== '0', voice: null, prev: null, round: -1 };
+  const tts = window.speechSynthesis;
+  function pickVoice() {
+    if (!tts) return null;
+    const vs = tts.getVoices().filter(v => /^ar/i.test(v.lang));
+    SAY.voice = vs.find(v => /SA|EG|SD/i.test(v.lang)) || vs[0] || null;
+    return SAY.voice;
+  }
+  if (tts) { pickVoice(); tts.onvoiceschanged = pickVoice; }
+  function say(text) {
+    if (!SAY.on || !tts) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = (SAY.voice && SAY.voice.lang) || 'ar-SA';
+    if (SAY.voice) u.voice = SAY.voice;
+    u.rate = 0.95; u.pitch = 1;
+    tts.speak(u);
+  }
+  // الآيفون ما بيطلع صوت إلا بعد أول لمسة
+  document.addEventListener('pointerdown', function unlock() {
+    if (tts) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; tts.speak(u); }
+    document.removeEventListener('pointerdown', unlock, true);
+  }, true);
+  function announceBids(g) {
+    if (g.round !== SAY.round || !SAY.prev) { SAY.round = g.round; SAY.prev = g.bids.slice(); return; }
+    g.bids.forEach((b, s) => { if (b !== null && b !== SAY.prev[s] && BID_WORDS[b] !== undefined) say(BID_WORDS[b]); });
+    SAY.prev = g.bids.slice();
+  }
+
   function onState(m) {
     S = m;
+    announceBids(m.game);
     if (net && net.mode === 'client') store.room = m.room.code;
     const g = m.game;
     if (g.phase === 'lobby') { renderLobby(); show('lobby'); }
@@ -587,6 +618,7 @@
     <li>لو وقع: بيتخصم منه قدر الطلب، والفريق التاني بياخد أكلاته.</li><li>السيك (13) لو نجح بـ 26 ولو وقع بـ -26.</li>
     <li>أول فريق يوصل <b>31</b> بيفوز بالجيم.</li></ul>
     <h3>😄 الستيكرات</h3><ul><li>اضغط 💬 فوق على الشمال واختار ستيكر: سيك، ماسورة، زوووط، بل شديد، زميل موية نار، الليلة إلا تطير. بيظهر كبير في نص الطاولة عند الكل.</li></ul>
+    <h3>🔊 صوت الطلبات</h3><ul><li>كل ما زول يطلب، الموبايل بيقول الطلب بصوت (سبعة، مربوطة، تسعة... سيك، باص). تقدر تقفله من القائمة ⋯.</li></ul>
     <h3>🎤 المايك</h3><ul><li>اضغط زر 🎤 في الطاولة عشان تتكلم، واضغطه تاني عشان تقفله. الدائرة الخضراء حول الاسم معناها الزول ده بيتكلم.</li><li>عايز تكتم زول؟ اضغط على صورته، واضغط تاني عشان ترجّع صوته.</li><li>في اللعب ضد الكمبيوتر ما في مايك.</li></ul>
     <button class="btn primary" onclick="document.getElementById('modal').classList.add('hidden')">تمام</button>`;
   }
@@ -604,6 +636,7 @@
       h += `</table></div>`;
     }
     h += `<button class="btn" id="mInvite">📤 أدعو زول للطاولة (يقعد مكان الكمبيوتر)</button>
+      <button class="btn" id="mSay">${SAY.on ? '🔊 صوت الطلبات: شغال' : '🔇 صوت الطلبات: مقفول'}</button>
       <button class="btn" id="mRules">📖 القوانين</button>
       <button class="btn" id="mLeave" style="color:var(--red)">خروج من الطاولة</button>`;
     return h;
@@ -683,6 +716,7 @@
       case 'menu': {
         openModal(menuHtml());
         $('#mInvite').onclick = share; $('#mRules').onclick = () => openModal(rulesHtml());
+        $('#mSay').onclick = () => { SAY.on = !SAY.on; localStorage.wq_say = SAY.on ? '1' : '0'; $('#mSay').textContent = SAY.on ? '🔊 صوت الطلبات: شغال' : '🔇 صوت الطلبات: مقفول'; if (SAY.on) say('سبعة'); };
         $('#mLeave').onclick = () => { closeModal(); leave(); };
         break;
       }
