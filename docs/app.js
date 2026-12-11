@@ -4,6 +4,14 @@
   const SUIT = { S: '♠', H: '♥', D: '♦', C: '♣' };
   const SUIT_NAME = { S: 'سبيت', H: 'هارت', D: 'ديمن', C: 'شريا' };
   const RANK = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+  // رسم الشكل كـ SVG عشان بعض الموبايلات (الآيفون خاصة) بترسم ♠♣ كإيموجي بلون واحد
+  const SUIT_PATH = {
+    S: '<path d="M50 4C30 28 6 42 6 61c0 13 10 21 22 21 8 0 14-4 18-10-1 10-5 18-13 24h34c-8-6-12-14-13-24 4 6 10 10 18 10 12 0 22-8 22-21C94 42 70 28 50 4z"/>',
+    H: '<path d="M50 90C20 66 4 49 4 30 4 15 15 5 29 5c9 0 16 5 21 13C55 10 62 5 71 5c14 0 25 10 25 25 0 19-16 36-46 60z"/>',
+    D: '<path d="M50 3l38 47-38 47-38-47z"/>',
+    C: '<circle cx="50" cy="27" r="21"/><circle cx="26" cy="58" r="21"/><circle cx="74" cy="58" r="21"/><circle cx="50" cy="52" r="12"/><path d="M46 56c-1 18-5 30-13 40h34c-8-10-12-22-13-40z"/>'
+  };
+  const sv = s => `<svg class="sv" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${SUIT_PATH[s]}</svg>`;
   const PHRASES = ['يلا يا زول 😄', 'أكلة سمحة 👏', 'ركّز معاي!', 'شيل بالحكم 💪', 'هههه 😂', 'الله يعينك 🙏', 'دي عليك 😎'];
 
   const store = {
@@ -172,11 +180,11 @@
     const r = parseInt(c.slice(1), 10), rk = RANK[r] || r, face = r > 10;
     const el = document.createElement('div');
     el.className = `card ${isRed(c) ? 'red' : c[0] === 'C' ? 'green' : ''} ${face ? 'face' : ''} ${cls}`;
-    el.innerHTML = `<div class="tl">${rk}<small>${SUIT[c[0]]}</small></div><div class="ct">${face ? rk + SUIT[c[0]] : SUIT[c[0]]}</div>`;
+    el.innerHTML = `<div class="tl"><span class="rk${r === 10 ? ' ten' : ''}">${rk}</span>${sv(c[0])}</div><div class="ct">${sv(c[0])}</div>`;
     el.dataset.c = c;
     return el;
   }
-  const suitHtml = s => `<span class="suit ${s === 'S' ? '' : suitCls(s)}">${SUIT[s]}</span> ${SUIT_NAME[s]}`;
+  const suitHtml = s => `<span class="suit ${s === 'S' ? '' : suitCls(s)}">${sv(s)}</span> ${SUIT_NAME[s]}`;
   const vibrate = ms => navigator.vibrate && navigator.vibrate(ms);
   function inviteLink() { return `${location.origin}${location.pathname}?r=${S.room.code}${QS.get('ps') ? '&ps=' + QS.get('ps') : ''}`; }
 
@@ -269,7 +277,7 @@
     if (key === lastTrickKey) return;
     lastTrickKey = key;
     box.innerHTML = '';
-    const cw = parseFloat(getComputedStyle($('.card') || document.body).width) || 60;
+    const probe = cardEl('S2'); box.appendChild(probe); const cw = probe.getBoundingClientRect().width || 60; probe.remove();
     const pos = { 0: [0, 0.55], 1: [0.75, 0], 2: [0, -0.55], 3: [-0.75, 0] };
     const winner = g.trick.length === 4 ? winnerOf(g.trick, g.trump) : -1;
     g.trick.forEach((t, i) => {
@@ -277,7 +285,7 @@
       const el = cardEl(t.card, t.seat === winner ? 'w' : '');
       const [dx, dy] = pos[r];
       const rot = (r - 1.5) * 6;
-      el.style.transform = `translate(calc(-50% + ${dx * cw * 1.3}px), calc(-50% + ${dy * cw * 1.6}px)) rotate(${rot}deg)`;
+      el.style.transform = `translate(calc(-50% + ${dx * cw * 1.3}px), calc(-50% + ${dy * cw * 1.45}px)) rotate(${rot}deg)`;
       el.style.zIndex = i + 1;
       box.appendChild(el);
     });
@@ -321,7 +329,7 @@
       ['S', 'H', 'C', 'D'].forEach(s => {
         const x = document.createElement('button'); x.className = 'btn ' + suitCls(s);
         const n = g.hand.filter(c => c[0] === s).length;
-        x.innerHTML = `${SUIT[s]}<small>${SUIT_NAME[s]} (${n})</small>`; x.onclick = () => send({ t: 'trump', s });
+        x.innerHTML = `${sv(s)}<small>${SUIT_NAME[s]} (${n})</small>`; x.onclick = () => send({ t: 'trump', s });
         row.appendChild(x);
       });
       p.appendChild(row); box.appendChild(p);
@@ -329,17 +337,42 @@
   }
 
   function renderHand() {
-    const g = S.game, box = $('#hand');
-    box.innerHTML = '';
+    const g = S.game, box = $('#hand'), cnt = $('#counts');
+    box.innerHTML = ''; cnt.innerHTML = '';
     const playing = g.phase === 'playing' && g.turn === S.you;
     box.classList.toggle('wait', !playing);
-    g.hand.forEach(c => {
+    const n = g.hand.length;
+    if (!n) return;
+    // صف واحد على طول الشاشة: كل كرت بيظهر منه ركنه
+    const probe = cardEl('S2'); box.appendChild(probe);
+    const cw = probe.getBoundingClientRect().width || 80; probe.remove();
+    const W = box.clientWidth;
+    const strip = n > 1 ? Math.min((W - cw) / (n - 1), cw * 0.72) : 0;
+    const off = Math.max(0, (W - (cw + (n - 1) * strip)) / 2);
+    g.hand.forEach((c, i) => {
       const ok = playing && g.legalCards.includes(c);
       const el = cardEl(c, `${playing ? (ok ? 'ok' : 'no') : ''} ${g.trump && c[0] === g.trump ? 'trumpc' : ''}`);
+      el.style.left = (off + i * strip) + 'px';
+      el.style.zIndex = i + 1;
       if (ok) el.onclick = () => { send({ t: 'play', c }); el.style.visibility = 'hidden'; vibrate(15); };
       box.appendChild(el);
     });
+    // شريط عدد كل شكل، فوق كروته بالضبط
+    let i = 0;
+    ['S', 'H', 'C', 'D'].forEach(s => {
+      const k = g.hand.filter(c => c[0] === s).length;
+      if (!k) return;
+      const seg = document.createElement('div');
+      seg.className = 'seg ' + suitCls(s);
+      seg.style.left = (off + i * strip) + 'px';
+      const last = i + k === n;
+      seg.style.width = (last ? (k - 1) * strip + cw : k * strip) + 'px';
+      seg.innerHTML = `${sv(s)}<b>${k}</b>`;
+      cnt.appendChild(seg);
+      i += k;
+    });
   }
+  window.addEventListener('resize', () => { if (S && S.game.phase !== 'lobby') renderHand(); });
 
   // ===== النتيجة =====
   function showResult() {
@@ -400,7 +433,7 @@
     }
     if (g.history.length) {
       h += `<h3>سجل النقاط</h3><div class="res"><table><tr><th>الجولة</th><th>الطلب</th><th>نحنا</th><th>هم</th></tr>`;
-      g.history.forEach((r, i) => { h += `<tr><td>${i + 1}</td><td>${r.bid} <span class="suit ${r.trump === 'S' ? '' : suitCls(r.trump)}">${SUIT[r.trump]}</span> ${r.made ? '✔' : '✘'}</td><td>${num(r.scores[mt])}</td><td>${num(r.scores[1 - mt])}</td></tr>`; });
+      g.history.forEach((r, i) => { h += `<tr><td>${i + 1}</td><td>${r.bid} <span class="suit ${r.trump === 'S' ? '' : suitCls(r.trump)}">${sv(r.trump)}</span> ${r.made ? '✔' : '✘'}</td><td>${num(r.scores[mt])}</td><td>${num(r.scores[1 - mt])}</td></tr>`; });
       h += `</table></div>`;
     }
     h += `<button class="btn" id="mInvite">📤 أدعو زول للطاولة (يقعد مكان الكمبيوتر)</button>

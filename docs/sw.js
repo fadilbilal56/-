@@ -1,4 +1,4 @@
-const C = 'wq-v4';
+const C = 'wq-v6';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './game.js', './room.js', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x))))); self.clients.claim(); });
