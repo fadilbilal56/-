@@ -206,3 +206,5 @@ input:focus { border-color: var(--gold2); }
 .icon.mic.on { background: #2a5a46; border-color: #3f8a6c; box-shadow: 0 0 0 3px #3f8a6c44; }
 .player.talk .av { box-shadow: 0 0 0 3px #6fcf97, 0 0 16px #6fcf97aa; }
 .player[onclick], .player { cursor: default; }
+.icon.mic.na { opacity: .55; }
+.ver { text-align: center; color: var(--muted); font-size: 12px; margin: 0; opacity: .7; }

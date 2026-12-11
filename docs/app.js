@@ -265,6 +265,7 @@
     });
   }
   async function toggleMic() {
+    if (!voiceOn()) return toast('المايك بيشتغل لما تلعب مع ناس (برابط أو «العب مع أي زول»)، ما في اللعب ضد الكمبيوتر');
     vctx();
     if (V.mic) {
       V.mic.stop(); V.mic = null;
@@ -288,7 +289,8 @@
   function renderMic() {
     const b = $('#micBtn'); if (!b) return;
     const ok = voiceOn() && S && S.game.phase !== 'lobby';
-    b.classList.toggle('hidden', !ok);
+    b.classList.toggle('hidden', !S || S.game.phase === 'lobby');
+    b.classList.toggle('na', !voiceOn());
     b.classList.toggle('on', !!V.mic);
     b.innerHTML = V.mic ? '🎤' : '<span class="x">🎤</span>';
     b.setAttribute('aria-label', V.mic ? 'اقفل المايك' : 'افتح المايك');
@@ -334,7 +336,7 @@
     const g = m.game;
     if (g.phase === 'lobby') { renderLobby(); show('lobby'); }
     else { renderTable(); show('table'); }
-    voiceSync();
+    voiceSync(); renderMic();
     if (g.turn === m.you && lastPhase !== null && ['bidding', 'trump', 'playing'].includes(g.phase)) vibrate(30);
     lastPhase = g.phase;
   }
