@@ -1,0 +1,187 @@
+{
+"0": {
+"char": "zaq",
+"file": "L00_zaq.wav",
+"dur": 5.709
+},
+"4": {
+"char": "zaq",
+"file": "L04_zaq.wav",
+"dur": 7.856
+},
+"5": {
+"char": "zaq",
+"file": "L05_zaq.wav",
+"dur": 4.5
+},
+"11": {
+"char": "zaq",
+"file": "L11_zaq.wav",
+"dur": 5.748
+},
+"15": {
+"char": "zaq",
+"file": "L15_zaq.wav",
+"dur": 8.329
+},
+"24": {
+"char": "zaq",
+"file": "L24_zaq.wav",
+"dur": 6.835
+},
+"31": {
+"char": "zaq",
+"file": "L31_zaq.wav",
+"dur": 10.826
+},
+"1": {
+"char": "filfoul",
+"file": "L01_filfoul.wav",
+"dur": 2.651
+},
+"6": {
+"char": "filfoul",
+"file": "L06_filfoul.wav",
+"dur": 3.967
+},
+"8": {
+"char": "filfoul",
+"file": "L08_filfoul.wav",
+"dur": 4.893
+},
+"10": {
+"char": "filfoul",
+"file": "L10_filfoul.wav",
+"dur": 4.807
+},
+"13": {
+"char": "filfoul",
+"file": "L13_filfoul.wav",
+"dur": 2.301
+},
+"21": {
+"char": "filfoul",
+"file": "L21_filfoul.wav",
+"dur": 5.26
+},
+"22": {
+"char": "filfoul",
+"file": "L22_filfoul.wav",
+"dur": 1.868
+},
+"29": {
+"char": "filfoul",
+"file": "L29_filfoul.wav",
+"dur": 3.849
+},
+"33": {
+"char": "filfoul",
+"file": "L33_filfoul.wav",
+"dur": 4.135
+},
+"36": {
+"char": "filfoul",
+"file": "L36_filfoul.wav",
+"dur": 4.077
+},
+"2": {
+"char": "lulu",
+"file": "L02_lulu.wav",
+"dur": 5.348
+},
+"7": {
+"char": "lulu",
+"file": "L07_lulu.wav",
+"dur": 2.391
+},
+"14": {
+"char": "lulu",
+"file": "L14_lulu.wav",
+"dur": 2.209
+},
+"20": {
+"char": "lulu",
+"file": "L20_lulu.wav",
+"dur": 3.728
+},
+"34": {
+"char": "lulu",
+"file": "L34_lulu.wav",
+"dur": 4.358
+},
+"3": {
+"char": "bunduq",
+"file": "L03_bunduq.wav",
+"dur": 2.767
+},
+"9": {
+"char": "bunduq",
+"file": "L09_bunduq.wav",
+"dur": 2.411
+},
+"12": {
+"char": "bunduq",
+"file": "L12_bunduq.wav",
+"dur": 2.327
+},
+"17": {
+"char": "bunduq",
+"file": "L17_bunduq.wav",
+"dur": 3.763
+},
+"26": {
+"char": "bunduq",
+"file": "L26_bunduq.wav",
+"dur": 4.352
+},
+"28": {
+"char": "bunduq",
+"file": "L28_bunduq.wav",
+"dur": 4.217
+},
+"16": {
+"char": "salim",
+"file": "L16_salim.wav",
+"dur": 4.753
+},
+"18": {
+"char": "salim",
+"file": "L18_salim.wav",
+"dur": 3.464
+},
+"19": {
+"char": "salim",
+"file": "L19_salim.wav",
+"dur": 4.659
+},
+"23": {
+"char": "salim",
+"file": "L23_salim.wav",
+"dur": 4.176
+},
+"25": {
+"char": "salim",
+"file": "L25_salim.wav",
+"dur": 2.921
+},
+"27": {
+"char": "salim",
+"file": "L27_salim.wav",
+"dur": 2.824
+},
+"30": {
+"char": "salim",
+"file": "L30_salim.wav",
+"dur": 4.483
+},
+"35": {
+"char": "salim",
+"file": "L35_salim.wav",
+"dur": 1.978
+},
+"32": {
+"char": "nanaa",
+"file": "L32_nanaa.wav",
+"dur": 2.043
+}
+}
