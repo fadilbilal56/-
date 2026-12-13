@@ -1,0 +1,842 @@
+# Episode renderer (shared engine, Episode 4 copy) — 1280x720 @ 24 fps.  Draws every frame from the shot table
+# in episode.py: background + camera, actors (still cut-outs animated with motion),
+# props, subtitles, title and end cards.
+#   python3 src/render.py out.mp4            full episode (video only)
+#   python3 src/render.py stills.png t1 t2…  contact sheet of single frames
+import math, os, sys, subprocess, functools
+from multiprocessing import Pool
+from PIL import ImageChops, Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance, ImageOps
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import episode as E
+
+ROOT = E.ROOT; SERIES = os.path.dirname(ROOT)
+W, H, FPS = 1280, 720, 24
+FT = f'{SERIES}/teaser/assets/fonts/Lalezar.ttf'; FB = f'{SERIES}/teaser/assets/fonts/CairoBold.ttf'
+TL = E.build(); SH = TL['shots']; TOTAL = TL['total']
+
+BGS = {'courtyard': f'{SERIES}/concept_art/env/ENV_Courtyard_r01.png', 'bakery': f'{SERIES}/concept_art/env/ENV_BakeryInt_r01.png',
+       'square': f'{SERIES}/concept_art/env/ENV_Square_r01.png', 'garden': f'{SERIES}/concept_art/env/ENV_GrandmaGarden_r01.png',
+       'tree': f'{SERIES}/teaser/assets/bg_tree.png', 'alley': f'{SERIES}/teaser/assets/bg_alley.png',
+       'bakery2': f'{ROOT}/assets/env/bakery2.png'}
+
+@functools.lru_cache(None)
+def bg(name): return Image.open(BGS[name]).convert('RGB').resize((W, H))
+
+@functools.lru_cache(None)
+def font(path, size): return ImageFont.truetype(path, size)
+
+@functools.lru_cache(None)
+def cut(name): return Image.open(f'{ROOT}/assets/cut/{name}.png').convert('RGBA')
+
+@functools.lru_cache(512)
+def sized(name, h, white=0, flip=False, top=1.0):
+    im = cut(name); r = h / im.height
+    im = im.resize((max(1, int(im.width * r)), max(1, int(h))), Image.LANCZOS)
+    if white:
+        wl = Image.new('RGBA', im.size, (250, 248, 240, 255))
+        a = im.getchannel('A'); im = Image.blend(im, wl, white / 10); im.putalpha(a)
+    if flip: im = ImageOps.mirror(im)
+    if top < 1: im = im.crop((0, 0, im.width, int(im.height * top)))
+    return im
+
+# ---------- easing ----------
+def clamp(x, a=0.0, b=1.0): return max(a, min(b, x))
+def eio(x): x = clamp(x); return x * x * (3 - 2 * x)
+def ein(x): x = clamp(x); return x ** 3
+def eob(x):
+    x = clamp(x); c1, c3 = 1.70158, 2.70158
+    return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2
+def lerp(a, b, p): return a + (b - a) * p
+
+def mt(m, s):
+    """Mark name or number → seconds within shot."""
+    return s['marks'].get(m, 0.0) if isinstance(m, str) else float(m)
+
+# ---------- drawing ----------
+def shadow(fr, cx, y, w, a=1.0):
+    s = Image.new('RGBA', (int(w * 1.3) + 2, int(w * 0.28) + 2), (0, 0, 0, 0))
+    ImageDraw.Draw(s).ellipse((0, 0, s.width - 1, s.height - 1), fill=(30, 15, 10, int(100 * a)))
+    s = s.filter(ImageFilter.GaussianBlur(8)); fr.alpha_composite(s, (int(cx - s.width / 2), int(y - s.height / 2)))
+
+def paste(fr, im, cx, by, sx=1.0, sy=1.0, rot=0.0, alpha=1.0, shad=True):
+    w, h = max(1, int(im.width * sx)), max(1, int(im.height * sy))
+    c = im.resize((w, h), Image.BILINEAR) if (w, h) != im.size else im
+    if rot: c = c.rotate(rot, resample=Image.BICUBIC, expand=True)
+    if alpha < 1: c = c.copy(); c.putalpha(Image.eval(c.getchannel('A'), lambda a: int(a * alpha)))
+    if shad: shadow(fr, cx, by - 4, im.width * 0.5 * sx, alpha)
+    fr.alpha_composite(c, (int(cx - c.width / 2), int(by - c.height)))
+
+def star(d, x, y, r, col):
+    pts = [(x + (r if k % 2 == 0 else r * 0.42) * math.cos(math.pi / 2 + k * math.pi / 5),
+            y - (r if k % 2 == 0 else r * 0.42) * math.sin(math.pi / 2 + k * math.pi / 5)) for k in range(10)]
+    d.polygon(pts, fill=col)
+
+def sparkles(fr, t, cx, cy, n=16, spread=160, seed=1, col=(255, 222, 90)):
+    d = ImageDraw.Draw(fr)
+    for k in range(n):
+        ph = (t * 0.6 + k / n) % 1.0
+        a = k * 2.399 + seed
+        dist = spread * (0.3 + 0.7 * ph)
+        r = 9 * (1 - ph) + 2
+        star(d, cx + dist * math.cos(a), cy + dist * math.sin(a) - 40 * ph, r, col + (int(255 * (1 - ph)),))
+
+def glow(fr, cx, cy, r, col=(255, 210, 90), a=150):
+    R = int(r * 1.8); g = Image.new('RGBA', (2 * R, 2 * R), (0, 0, 0, 0))
+    ImageDraw.Draw(g).ellipse((R - r, R - r, R + r, R + r), fill=col + (a,))
+    g = g.filter(ImageFilter.GaussianBlur(r * 0.35))
+    ox, oy = int(cx - R), int(cy - R)
+    l, t = max(0, -ox), max(0, -oy); rr, bb = min(2 * R, W - ox), min(2 * R, H - oy)
+    if rr > l and bb > t: fr.alpha_composite(g.crop((l, t, rr, bb)), (ox + l, oy + t))
+
+@functools.lru_cache(256)
+def text_img(s, path, size, fill, stroke, sc):
+    f = font(path, size)
+    l, t, r, b = f.getbbox(s, direction='rtl', language='ar', stroke_width=stroke)
+    im = Image.new('RGBA', (r - l + 8, b - t + 8), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((4 - l, 4 - t), s, font=f, fill=fill, direction='rtl', language='ar', stroke_width=stroke, stroke_fill=sc)
+    return im
+
+def text(fr, s, x, y, path, size, fill=(255, 255, 255), stroke=5, sc=(50, 20, 40), alpha=1.0, scale=1.0):
+    if alpha <= 0.02 or scale <= 0.05: return
+    im = text_img(s, path, max(8, int(size * scale)), fill, max(1, int(stroke * scale)), sc)
+    if alpha < 1: im = im.copy(); im.putalpha(Image.eval(im.getchannel('A'), lambda a: int(a * alpha)))
+    fr.alpha_composite(im, (int(x - im.width / 2), int(y - im.height / 2)))
+
+# ---------- procedural props ----------
+@functools.lru_cache(None)
+def calendar_img():
+    im = Image.new('RGBA', (200, 240), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 10, 199, 239), 12, fill=(252, 247, 232), outline=(150, 110, 70), width=4)
+    d.rectangle((4, 14, 195, 60), fill=(200, 60, 50))
+    for r in range(4):
+        for c in range(5):
+            x, y = 22 + c * 36, 84 + r * 38; d.rounded_rectangle((x - 12, y - 12, x + 12, y + 12), 4, fill=(225, 215, 195))
+    x, y = 22 + 2 * 36, 84 + 2 * 38
+    d.ellipse((x - 24, y - 24, x + 24, y + 24), outline=(220, 30, 30), width=5)
+    d.rectangle((x + 30, y - 4, x + 52, y + 12), fill=(240, 180, 90)); d.rectangle((x + 30, y - 10, x + 52, y - 4), fill=(255, 240, 240))
+    d.ellipse((x + 52, y - 26, x + 70, y - 8), fill=(90, 190, 120))
+    for k in (60, 140): d.ellipse((k - 8, 2, k + 8, 18), fill=(120, 120, 120))
+    return im
+
+@functools.lru_cache(None)
+def board_img():
+    im = Image.new('RGBA', (300, 220), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, 299, 219), 14, fill=(120, 75, 40)); d.rounded_rectangle((12, 12, 287, 207), 8, fill=(38, 58, 48))
+    rows = [('الفطيرة الذهبية', 30), ('١- كوبان من الطحين', 22), ('٢- ملعقة صغيرة واحدة', 22), ('    من الخميرة!', 22), ('٣- اعجن وغطِّ العجين', 22)]
+    y = 40
+    for s, sz in rows:
+        f = font(FB, sz); d.text((150, y), s, font=f, fill=(240, 240, 225), anchor='mm', direction='rtl', language='ar'); y += 38
+    d.line((70, 58, 230, 58), fill=(240, 220, 120), width=2)
+    return im
+
+def stripes(w, h, n=8, c1=(205, 45, 45), c2=(245, 232, 205)):
+    im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for k in range(n): d.rectangle((k * w / n, 0, (k + 1) * w / n, h - 18), fill=c1 if k % 2 == 0 else c2)
+    for k in range(n): d.pieslice((k * w / n, h - 36, (k + 1) * w / n, h), 0, 180, fill=c1 if k % 2 == 0 else c2)
+    return im
+
+@functools.lru_cache(None)
+def pie_img(r=26, shape=0):
+    im = Image.new('RGBA', (r * 2 + 4, r * 2 + 4), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    if shape == 1: star(d, r + 2, r + 2, r, (214, 150, 60, 255)); star(d, r + 2, r + 2, r * 0.7, (240, 190, 90, 255))
+    elif shape == 2:
+        d.ellipse((2, 2, 2 * r, 2 * r), fill=(214, 150, 60)); d.ellipse((r * 0.7, -2, 2 * r + 8, 2 * r - 6), fill=(0, 0, 0, 0))
+    else:
+        d.ellipse((2, 2, 2 * r + 2, 2 * r + 2), fill=(200, 135, 55)); d.ellipse((7, 7, 2 * r - 3, 2 * r - 3), fill=(240, 190, 90))
+        for k in range(5): d.ellipse((r - 2 + 9 * math.cos(k * 1.3), r - 2 + 9 * math.sin(k * 1.3), r + 2 + 9 * math.cos(k * 1.3), r + 2 + 9 * math.sin(k * 1.3)), fill=(255, 245, 210))
+    return im
+
+# ---------- actors ----------
+def actor_state(a, s, lt):
+    x, y, h = a['x'], a['y'], a['h']; sx = sy = 1.0; rot = a.get('rot', 0.0); white = 0; flip = False; vis = True
+    for f in a.get('fx', []):
+        k = f[0]; m = mt(f[1], s)
+        d = f[2] if len(f) > 2 and isinstance(f[2], (int, float)) else 1.0
+        if d >= 98: d = max(0.1, s['dur'] - m)
+        p = (lt - m) / d if d else 1.0
+        if k == 'fall':
+            y = lerp(f[3], f[4], ein(p)); rot = lerp(a.get('rot', 0), 0, eio(p))
+            if 1 < p < 1.6: q = (p - 1) / 0.6; sy *= 1 - 0.18 * math.sin(math.pi * q); sx *= 1 + 0.12 * math.sin(math.pi * q)
+        elif k == 'lean' and 0 <= p <= 1: x += 30 * eio(p)
+        elif k == 'pace' and 0 <= p <= 1:
+            u = (lt - m) / 1.6; q = u % 2; x = lerp(f[3], f[4], eio(q if q < 1 else 2 - q)); flip = q >= 1
+            y -= abs(math.sin(u * math.pi * 2)) * 14
+        elif k == 'enter_up': y += 220 * (1 - eob(p)) if p < 1 else 0
+        elif k == 'hop' and 0 <= p <= 1: y -= 70 * math.sin(math.pi * p); sy *= 1 + 0.06 * math.sin(math.pi * p)
+        elif k in ('fly_in', 'enter_right'): x = lerp(f[3], f[4], eob(p) if k == 'enter_right' else eio(p))
+        elif k in ('run', 'walk'):
+            if p > 0:
+                x = lerp(f[3], f[4], eio(p) if k == 'walk' else ein(p) * 0.6 + p * 0.4)
+                if p < 1: y -= abs(math.sin((lt - m) * (9 if k == 'run' else 5))) * (22 if k == 'run' else 10)
+                flip = f[4] < f[3]
+        elif k == 'goggles' and 0 <= p <= 1: y -= 18 * math.sin(math.pi * p / 0.35) if p < 0.35 else 0
+        elif k == 'white': white = max(white, int(3 * clamp(p if d > 0.05 else 1)))
+        elif k == 'tip' and 0 <= p <= 1: rot = -8 * math.sin(math.pi * p)
+        elif k == 'push' and p >= 0:
+            if p < 0.6: x -= 70 * eio(p / 0.6)
+            elif p < 1.0: x = x - 70 + 330 * eob((p - 0.6) / 0.4); rot = 14 * math.sin(math.pi * (p - 0.6) / 0.4)
+            else: x += 260
+        elif k == 'rise' and p >= 0: y = lerp(f[3], f[4], eio(p))
+        elif k == 'hand_awning' and 0 <= p <= 1: y -= 30 * math.sin(math.pi * p)
+        elif k == 'kneel' and p >= 0: y += 50 * eio(p); sy *= 1 - 0.06 * eio(p)
+        elif k == 'zigzag' and 0 <= p <= 1: x += 260 * math.sin(lt * 5); y += 40 * math.sin(lt * 11); flip = math.cos(lt * 5) < 0
+        elif k == 'shuttle' and 0 <= p <= 1: x = lerp(760, 1100, eio((math.sin((lt - m) * 1.4) + 1) / 2))
+        elif k == 'droop' and p >= 0: q = eio(clamp(p)); y += 12 * q; sy *= 1 - 0.07 * q; rot = -6 * q
+        elif k == 'shiver' and 0 <= p <= 1: x += 6 * math.sin(lt * 40)
+        elif k == 'flyto' and p >= 0:
+            q = eio(clamp(p)); x = lerp(f[3], f[5], q); y = lerp(f[4], f[6], q) - 80 * math.sin(math.pi * clamp(p)); flip = f[5] < f[3]
+        elif k == 'skate' and p >= 0:
+            q = clamp(p); x = lerp(f[3], f[4], q); y -= 6 * math.sin(lt * 7); rot = 7 if f[4] > f[3] else -7; flip = f[4] < f[3]
+        elif k == 'munch' and 0 <= p <= 1: sy *= 1 + 0.03 * abs(math.sin(lt * 14))
+        elif k == 'push_door' and 0 <= p <= 1: x += 10 * math.sin(lt * 18) - 20 * p; rot = 6
+        elif k == 'puff' and 0 <= p <= 1: g = math.sin(math.pi * p); sx *= 1 + 0.3 * g; sy *= 1 + 0.22 * g
+        elif k == 'crest' and 0 <= p <= 1: sy *= 1 + 0.12 * math.sin(lt * 9); rot += 6 * math.sin(lt * 5)
+        elif k == 'spacehop' and p >= 0:
+            q = clamp(p); x = lerp(f[3], f[4], q); n_ = f[5] if len(f) > 5 else 4
+            if p < 1: y -= 150 * abs(math.sin(math.pi * n_ * q)); rot = -5 + 3 * math.sin(lt * 4)
+            flip = f[4] < f[3]
+        elif k == 'sink' and p >= 0: y += 70 * eio(clamp(p)); rot = 0
+        elif k == 'roll_with':
+            bx, by_, bh = prop_ball(s, lt); x = bx; y = by_ - bh * 0.86
+    if a.get('hover'): y += 9 * math.sin(lt * 6 + a['x']); sx *= 1 + 0.03 * math.sin(lt * 30)
+    return x, y, h, sx, sy, rot, white, flip, vis
+
+def speaking(s, lt, n):
+    for a0, a1, who, i in s['spk']:
+        if a0 <= lt <= a1 and (who == n or (i in E.CHORUS and n in ('filfoul', 'lulu', 'bunduq', 'zaq'))): return lt - a0
+    return None
+
+def draw_actor(fr, a, s, lt):
+    n = a['n']; x, y, h, sx, sy, rot, white, flip, vis = actor_state(a, s, lt)
+    if not vis: return
+    sp = speaking(s, lt, n)
+    if sp is not None:  # talking bob: quick squash-stretch rhythm
+        sy *= 1 + 0.025 * abs(math.sin(sp * 11)); sx *= 1 - 0.012 * abs(math.sin(sp * 11)); rot += 1.5 * math.sin(sp * 3.1)
+    elif not a.get('sleep'):
+        sy *= 1 + 0.008 * math.sin(lt * 2.2 + x)  # breathing
+    top = 0.52 if a.get('stuck_mass') else 1.0
+    im = sized(n, int(h), white, flip, top)
+    sleep = a.get('sleep') or ('sleep_until' in a and lt < mt(a['sleep_until'], s))
+    if a.get('stuck_mass'):
+        paste(fr, im, x, y + im.height * 0.0 + h * 0.48, sx, sy, rot, shad=False)
+    else:
+        paste(fr, im, x, y, sx, sy, rot, shad=not a.get('hover') and y > 500)
+    for f in a.get('fx', []):
+        if f[0] == 'hush':
+            m = mt(f[1], s)
+            if m <= lt <= m + f[2]:
+                d = ImageDraw.Draw(fr); cx, cy = x + (h * 0.01), y - h * 0.49
+                for sgn in (-1, 1):
+                    d.ellipse((cx + sgn * h * 0.07 - h * 0.11, cy - h * 0.05, cx + sgn * h * 0.07 + h * 0.11, cy + h * 0.05), fill=(40, 110, 220), outline=(20, 60, 150), width=3)
+    if a.get('stuck'):
+        dough = sized('dough_ball', int(h * 0.32))
+        for dx, dy, sc in ((-0.28, 0.55, 1.0), (0.3, 0.5, 0.9), (0.0, 0.83, 0.8), (0.12, 0.05, 0.7)):
+            paste(fr, dough, x + dx * h, y - dy * h + dough.height * sc / 2, sc, sc, shad=False)
+    if sleep:
+        for k in range(3):
+            ph = (lt * 0.5 + k / 3) % 1
+            text(fr, 'z', x + 40 + 40 * ph, y - h - 10 - 70 * ph, FT, int(26 + 20 * ph), (255, 255, 255), 3, (60, 60, 120), alpha=1 - ph)
+
+# ---------- props ----------
+def prop_ball(s, lt):
+    for p in s['props']:
+        if p['n'] == 'dough_ball':
+            x, y, h = p['x'], p['y'], p['h']
+            for f in p.get('fx', []):
+                m = mt(f[1], s); d = f[2]; q = clamp((lt - m) / d)
+                if f[0] == 'roll': x = lerp(f[3], f[4], eio(q) * 0.3 + q * 0.7)
+                if f[0] == 'grow': h = lerp(f[3], f[4], eio(q))
+            return x, y, h
+    return 640, 690, 300
+
+def actor_at(s, lt, name):
+    for a in s['actors']:
+        if a['n'] == name:
+            x, y, h, sx, sy, rot, white, flip, vis = actor_state(a, s, lt); return x, y, h, flip
+    return None
+
+def kite_state(p, s, lt):
+    x, y, rot, air = p['x'], p['y'], p.get('rot', 0.0), p.get('air', False)
+    for f in p.get('fx', []):
+        if f[0] in ('follow', 'anchor'): continue
+        m = mt(f[1], s); d = f[2]; q = (lt - m) / d if d else 1
+        if f[0] == 'drag' and q >= 0:
+            x = lerp(f[3], f[4], clamp(q)); air = False
+            rot = 70 + (6 * math.sin(lt * 14) if q < 1 else 0); y = p['y'] - (abs(math.sin(lt * 9)) * 10 if q < 1 else 0)
+        elif f[0] == 'lift' and q >= 0:
+            x = lerp(f[3], f[5], eio(q)); y = lerp(f[4], f[6], eio(q)); air = True; rot = lerp(70, 0, eio(q))
+    for f in p.get('fx', []):
+        if f[0] == 'follow' and lt >= mt(f[4] if len(f) > 4 else 0, s):
+            a = actor_at(s, lt, f[1])
+            if a: x, y, air, rot = a[0] + f[2], a[1] - a[2] + f[3], True, 0
+            if a and len(f) > 5 and lt >= mt(f[5], s):  # dropped: lies on the hay beside the actor
+                return a[0] + f[2] + 90, a[1] - 40, 65, False
+    if air: x += 12 * math.sin(lt * 1.7); y += 10 * math.sin(lt * 2.3); rot += 7 * math.sin(lt * 1.9)
+    return x, y, rot, air
+
+def kite_diamond(d, x, y, r, cols):
+    t, rr, b, l = (x, y - r * 1.25), (x + r * 0.85, y - r * 0.2), (x, y + r), (x - r * 0.85, y - r * 0.2)
+    c = (x, y - r * 0.2)
+    for k, (a, b_) in enumerate([(t, rr), (rr, b), (b, l), (l, t)]): d.polygon([c, a, b_], fill=cols[k % len(cols)])
+    d.line([t, b], fill=(90, 60, 30), width=2); d.line([l, rr], fill=(90, 60, 30), width=2)
+
+def draw_prop(fr, p, s, lt, front):
+    n = p['n']; fx = p.get('fx', [])
+    is_front = p.get('front', False) or n in ('hay', 'confetti', 'thermo', 'pencil_cup_front', 'wall', 'awning', 'table', 'window_dough', 'ticker', 'flowers', 'lanterns')
+    if is_front != front: return
+    def f_(k):
+        for f in fx:
+            if f[0] == k: return f
+    if n == 'calendar':
+        paste(fr, calendar_img().resize((int(200 * p['h'] / 240), p['h'])), p['x'], p['y'] + p['h'] / 2, shad=False)
+    elif n == 'board':
+        im = board_img(); r = p['h'] / im.height; sc = 1.0
+        f = f_('pop_in')
+        if f: sc = eob((lt - mt(f[1], s)) / f[2]) if lt > mt(f[1], s) else 0
+        if sc > 0.02: paste(fr, im, p['x'], p['y'] + p['h'] / 2, r * sc, r * sc, shad=False)
+    elif n == 'yeast_jar':
+        im = sized('yeast_jar', p['h']); rot = 0; x, y = p['x'], p['y']
+        if f_('jiggle'): rot = 6 * math.sin(lt * 17) * (0.5 + 0.5 * math.sin(lt * 1.3))
+        f = f_('follow_tip')
+        if f:
+            m = mt(f[1], s); q = clamp((lt - m) / 0.6)
+            x = lerp(330, 470, eio(q)); y = lerp(470, 440, q); rot = lerp(0, 125, eio(q))
+            if lt > m + 0.4:
+                d = ImageDraw.Draw(fr)
+                for k in range(26):
+                    ph = (lt * 1.8 + k / 26) % 1; xx = 500 + 12 * math.sin(k * 3.7); yy = 450 + 190 * ph
+                    d.ellipse((xx - 4, yy - 4, xx + 4, yy + 4), fill=(255, 215, 80, 230))
+                sparkles(fr, lt, 500, 600, 10, 90, 3)
+        paste(fr, im, x, y + im.height / 2, rot=rot, shad=False)
+        glow(fr, x, y, p['h'] * 0.6, a=60)
+    elif n == 'bell':
+        y = p['y']; f = f_('lower')
+        if f: y = lerp(f[3], f[4], eio(clamp((lt - mt(f[1], s)) / f[2])))
+        if p.get('rope'): ImageDraw.Draw(fr).line((p['x'], -10, p['x'], y - p['h'] + 10), fill=(150, 110, 60), width=6)
+        g = p.get('shine', 0); f = f_('polish')
+        if f: g = clamp((lt - mt(f[1], s)) / f[2])
+        if g > 0: glow(fr, p['x'], y - p['h'] / 2, p['h'] * 0.8, (255, 220, 120), int(150 * g))
+        sw = 3 * math.sin(lt * 2) if p.get('swing') else 0
+        paste(fr, sized('bell', p['h']), p['x'], y, rot=sw, shad=False)
+        if g > 0.3: sparkles(fr, lt, p['x'], y - p['h'] / 2, 12, p['h'] * 0.7, 4)
+    elif n == 'pillow':
+        x, y = p['x'], p['y']; f = f_('fly')
+        if f:
+            q = clamp((lt - mt(f[1], s)) / f[2]); x = lerp(f[3], f[5], eio(q)); y = lerp(f[4], f[6], eio(q)) - 120 * math.sin(math.pi * q)
+            if q >= 1 and p.get('vanish'): return
+        paste(fr, sized(p.get('c', 'pillow'), p['h']), x, y, rot=10 * math.sin(lt * 4 + p['x']), shad=False)
+    elif n == 'pile':
+        q = p.get('q', 1.0); f = f_('grow')
+        if f: q = lerp(f[3], f[4], eio(clamp((lt - mt(f[1], s)) / f[2])))
+        f = f_('shrink')
+        if f: q = lerp(f[3], f[4], eio(clamp((lt - mt(f[1], s)) / f[2])))
+        cols = ('pillow_r', 'pillow_y', 'pillow_b', 'pillow_g', 'pillow'); ph = p.get('ph', 70)
+        k = 0; nshow = int(43 * q + 0.5)
+        for r in range(9):
+            nrow = 9 - r
+            for c in range(nrow):
+                if k >= nshow: break
+                xx = p['x'] + (c - (nrow - 1) / 2) * ph * 1.25 + 8 * math.sin(k * 2.3); yy = p['y'] - r * ph * 0.62
+                paste(fr, sized(cols[k % 5], ph), xx, yy, rot=9 * math.sin(k * 1.7), shad=False); k += 1
+    elif n == 'dough_bowl':
+        dome = p.get('dome', 1.0); f = f_('dome')
+        if f: dome = lerp(f[3], f[4], eio((lt - mt(f[1], s)) / f[2]))
+        f = f_('bubble'); pulse = 0
+        if f and lt > mt(f[1], s): pulse = 0.08 * math.exp(-3 * (lt - mt(f[1], s))) * math.sin((lt - mt(f[1], s)) * 25)
+        im = sized('dough_bowl', p['h'])
+        paste(fr, im, p['x'], p['y'], 1 + pulse, dome * (1 - pulse))
+    elif n == 'dough_ball':
+        x, y, h = prop_ball(s, lt); sx = sy = 1.0; rot = 0
+        if f_('breathe'): b = 0.025 * math.sin(lt * 2.4); sx += b; sy -= b * 0.6
+        f = f_('roll')
+        if f: dist = x - f[3]; rot = math.degrees(dist / (h / 2)) * 1.0
+        f = f_('squash')
+        if f and lt > mt(f[1], s):
+            q = clamp((lt - mt(f[1], s)) / f[2]); sx *= 1 + 0.16 * math.sin(math.pi * q) * (1 - q * 0.5); sy *= 1 - 0.12 * math.sin(math.pi * q)
+        paste(fr, sized('dough_ball', int(h)), x, y, sx, sy, rot)
+    elif n in ('golden_leaf', 'golden_bell_leaf'):
+        f = f_('leaf_grow'); sc = 1.0
+        if f: m = mt(f[1], s); sc = eob((lt - m) / f[2]) if lt > m else 0
+        if sc > 0.02:
+            glow(fr, p['x'], p['y'], p['h'] * (0.9 + 0.1 * math.sin(lt * 3)) * sc, a=120)
+            paste(fr, sized('golden_leaf', p['h']), p['x'], p['y'] + p['h'] * sc / 2, sc, sc, 8 * math.sin(lt * 1.5), shad=False)
+            if n == 'golden_bell_leaf' and sc > 0.3:
+                b = sized('bell', int(p['h'] * 0.32 * sc)); b2 = ImageEnhance.Brightness(b).enhance(1.3)
+                paste(fr, b2, p['x'], p['y'] + p['h'] * sc * 0.28, shad=False)
+            sparkles(fr, lt, p['x'], p['y'], 18, p['h'] * 1.1 * sc, 7)
+    elif n == 'walnut':
+        x, y = p['x'], p['y']; f = f_('fly')
+        if f:
+            m = mt(f[1], s)
+            if lt < m and p.get('appear'): return
+            q = clamp((lt - m) / f[2]); x = lerp(f[3], f[5], eio(q)); y = lerp(f[4], f[6], eio(q)) - 140 * math.sin(math.pi * q)
+            if q >= 1 and p.get('vanish'): return
+        paste(fr, sized('walnut', p['h']), x, y, rot=lt * 200 if f else 0, shad=False)
+    elif n == 'store_door':
+        b = p.get('b', 0.0); f = f_('bulge')
+        if f: b = lerp(f[3], f[4], eio(clamp((lt - mt(f[1], s)) / f[2])))
+        fb = f_('burst'); burst = fb is not None and lt >= mt(fb[1], s)
+        if fb is not None and p.get('opened'): burst = True
+        im = sized('store_door', p['h']); hx = p['x'] - im.width * 0.07; hy = p['y'] - im.height * 0.37
+        rx, ry = im.width * 0.26, im.height * 0.2
+        if not burst:
+            sh = 4 * b * math.sin(lt * 30) if b > 0.5 else 0
+            paste(fr, im, p['x'] + sh, p['y'], 1 + 0.06 * b * (1 + 0.5 * math.sin(lt * 5)), 1 + 0.03 * b, shad=False)
+            if b > 0.35:  # nuts peeking out round the door
+                for k in range(int(10 * b)):
+                    a_ = k * 0.63 + 0.3; paste(fr, sized('walnut', 30), hx + rx * 1.02 * math.cos(a_), hy + ry * 1.02 * math.sin(a_) + 15, rot=k * 40, shad=False)
+        else:
+            paste(fr, im, p['x'], p['y'], shad=False)
+            ImageDraw.Draw(fr).ellipse((hx - rx, hy - ry, hx + rx, hy + ry), fill=(45, 28, 18, 255))
+            if not p.get('opened'):
+                q = clamp((lt - mt(fb[1], s)) / 1.4)
+                if q < 1:
+                    door = im.crop((int(im.width / 2 - im.width * 0.07 - rx), int(im.height * 0.63 - ry), int(im.width / 2 - im.width * 0.07 + rx), int(im.height * 0.63 + ry)))
+                    paste(fr, door, hx + 700 * q, hy + ry - 520 * math.sin(math.pi * q * 0.9) + 200 * q * q, rot=540 * q, shad=False)
+    elif n == 'nut_river':
+        m = mt(p.get('start', 0), s); sx0 = p['x']; dr = p.get('dir', 1); wrap = p.get('wrap', False)
+        if lt < m: return
+        u = lt - m; nk = p.get('count', 140); amt = p.get('q', 1.0)
+        f = f_('ebb')
+        if f: amt = lerp(1.0, 0.0, clamp((lt - mt(f[1], s)) / f[2]))
+        for k in range(int(nk * amt)):
+            dl = (k * 0.618) % 1 * p.get('spread', 2.5); ph = u - dl
+            if ph < 0 and not wrap: continue
+            v = 260 + 140 * ((k * 0.37) % 1)
+            x = sx0 + dr * ph * v
+            if wrap: x = (x + 100) % (W + 200) - 100
+            elif not (-60 < x < W + 60): continue
+            yb = p['y'] - 70 * ((k * 0.73) % 1)
+            y = yb - abs(math.sin(ph * 6 + k)) * 18
+            if not wrap and ph < 0.4: y = lerp(p.get('y0', yb), yb, ph / 0.4) - 60 * math.sin(math.pi * ph / 0.4)
+            paste(fr, sized('walnut', 34 + (k % 4) * 4), x, y, rot=ph * 400 * dr, shad=False)
+    elif n == 'nut_heap':
+        q = p.get('q', 1.0); f = f_('shrink')
+        if f: q = lerp(f[3], f[4], eio(clamp((lt - mt(f[1], s)) / f[2])))
+        for k in range(int(p.get('count', 90) * q)):
+            x = p['x'] + (((k * 0.618) % 1) - 0.5) * p.get('w', 1100); y = p['y'] - 60 * ((k * 0.41) % 1)
+            paste(fr, sized('walnut', 30 + (k % 3) * 5), x, y, rot=k * 37, shad=False)
+    elif n == 'basket':
+        fill = p.get('fill', 0.0); f = f_('fill')
+        if f: fill = lerp(f[3], f[4], eio(clamp((lt - mt(f[1], s)) / f[2])))
+        im = sized('basket', p['h']); rim = p['y'] - im.height * 0.78; w = im.width * 0.62
+        nn = int(40 * fill); k = 0
+        for r in range(8):
+            for c in range(8 - r):
+                if k >= nn: break
+                xx = p['x'] + (c - (7 - r) / 2) * w / 7.5; yy = rim + 10 - r * 20 * (1 + fill)
+                paste(fr, sized('walnut', 34), xx, yy, rot=k * 47, shad=False); k += 1
+        paste(fr, im, p['x'], p['y'], shad=True)
+        if p.get('bread'):
+            d = ImageDraw.Draw(fr); d.ellipse((p['x'] - 70, rim - 40, p['x'] + 10, rim + 5), fill=(205, 140, 60), outline=(150, 90, 40), width=3)
+            d.ellipse((p['x'] + 5, rim - 30, p['x'] + 75, rim + 5), fill=(225, 165, 80), outline=(150, 90, 40), width=3)
+    elif n == 'shelves':
+        q = 1.0; f = f_('pop_in')
+        if f: q = eob(clamp((lt - mt(f[1], s)) / f[2])) if lt > mt(f[1], s) else 0
+        if q < 0.02: return
+        g = Image.new('RGBA', (300, 300), (0, 0, 0, 0)); d = ImageDraw.Draw(g)
+        d.rectangle((10, 0, 26, 300), fill=(140, 90, 50)); d.rectangle((274, 0, 290, 300), fill=(140, 90, 50))
+        for r in range(3):
+            yy = 80 + r * 95; d.rounded_rectangle((0, yy, 300, yy + 16), 5, fill=(170, 115, 60), outline=(110, 70, 35), width=2)
+        for r in range(3):
+            for c in range(5):
+                nut = sized('walnut', 40); g.alpha_composite(nut, (40 + c * 46, 80 + r * 95 - nut.height + 4))
+        if r == 2: d.rounded_rectangle((180, 228, 262, 270), 14, fill=(230, 120, 120), outline=(170, 70, 70), width=3)
+        r_ = p['h'] / 300; paste(fr, g, p['x'], p['y'], r_ * q, r_ * q, shad=False)
+    elif n == 'golden_nut_leaf':
+        f = f_('leaf_grow'); sc = 1.0
+        if f: m = mt(f[1], s); sc = eob((lt - m) / f[2]) if lt > m else 0
+        if sc > 0.02:
+            glow(fr, p['x'], p['y'], p['h'] * (0.9 + 0.1 * math.sin(lt * 3)) * sc, a=120)
+            paste(fr, sized('golden_leaf', p['h']), p['x'], p['y'] + p['h'] * sc / 2, sc, sc, 8 * math.sin(lt * 1.5), shad=False)
+            if sc > 0.3:
+                b = ImageEnhance.Brightness(sized('walnut', int(p['h'] * 0.3 * sc))).enhance(1.3)
+                paste(fr, b, p['x'], p['y'] + p['h'] * sc * 0.2, shad=False)
+            sparkles(fr, lt, p['x'], p['y'], 18, p['h'] * 1.1 * sc, 7)
+    elif n == 'machine':
+        x, y = p['x'], p['y']; rot = 2 * math.sin(lt * 3); sc = 1.0
+        f = f_('roll')
+        if f:
+            q = clamp((lt - mt(f[1], s)) / f[2]); x = lerp(f[3], f[4], eio(q))
+            if 0 < q < 1: y -= abs(math.sin(lt * 12)) * 6; rot = 4 * math.sin(lt * 9)
+        f = f_('pop_in')
+        if f: sc = eob(clamp((lt - mt(f[1], s)) / f[2])) if lt > mt(f[1], s) else 0
+        if sc < 0.02: return
+        on = p.get('on', False); f = f_('on')
+        if f: on = lt >= mt(f[1], s)
+        f = f_('off')
+        if f and lt >= mt(f[1], s): on = False; rot = 0
+        im = sized('machine', p['h'])
+        if f_('flip_lr'): im = ImageOps.mirror(im)
+        paste(fr, im, x, y, sc, sc, rot)
+        if on and int(lt * 3) % 2 == 0: glow(fr, x - im.width * 0.08, y - im.height * 0.97 * sc, p['h'] * 0.12, (255, 60, 60), 170)
+        if p.get('box'):
+            d = ImageDraw.Draw(fr); bx, by = x + im.width * 0.35, y - im.height * 0.42
+            d.rectangle((bx - 50, by - 70, bx + 50, by), fill=(190, 140, 80), outline=(120, 80, 40), width=4); d.line((bx - 50, by - 35, bx + 50, by - 35), fill=(120, 80, 40), width=3)
+        if p.get('open'):
+            g = sized('gear', int(p['h'] * 0.28)); f = f_('fixgear'); ang = lt * 40
+            flipq = clamp((lt - mt(f[1], s)) / f[2]) if f else 0
+            gy = y - im.height * 0.5; gx = x + im.width * 0.05
+            glow(fr, gx, gy, p['h'] * 0.2, (255, 220, 120), 90)
+            paste(fr, g, gx, gy + g.height / 2, 1, abs(1 - 2 * flipq) + 0.05, ang if flipq >= 1 else -ang, shad=False)
+    elif n == 'gear_big':
+        g = sized('gear', p['h']); paste(fr, g, p['x'], p['y'], rot=lt * p.get('spin', 30), shad=False)
+    elif n == 'notebook':
+        x = p['x']; f = f_('tug')
+        if f:
+            q = clamp((lt - mt(f[1], s)) / f[2]); x = p['x'] + 120 * math.sin(math.pi * q) * (0.6 + 0.4 * math.sin(lt * 20))
+        paste(fr, sized('notebook', p['h']), x, p['y'], rot=3 * math.sin(lt * 10) if f and lt > mt(f[1], s) else 0, shad=False)
+    elif n == 'clutter':
+        q = p.get('q', 1.0); f = f_('tidy')
+        if f: q = lerp(f[3], f[4], eio(clamp((lt - mt(f[1], s)) / f[2])))
+        d = ImageDraw.Draw(fr); cols = [(220, 60, 60), (60, 120, 210), (240, 190, 40), (60, 170, 90), (170, 90, 200)]
+        for k in range(int(24 * q)):
+            x = 120 + ((k * 0.618) % 1) * 1040; y = 600 + ((k * 0.37) % 1) * 100; c = cols[k % 5]
+            if k % 3 == 0: d.rounded_rectangle((x - 30, y - 12, x + 30, y + 12), 4, fill=c, outline=(60, 40, 30), width=2)
+            elif k % 3 == 1: d.ellipse((x - 20, y - 20, x + 20, y + 20), fill=c, outline=(60, 40, 30), width=2)
+            else: d.rounded_rectangle((x - 10, y - 30, x + 12, y + 10), 8, fill=c, outline=(60, 40, 30), width=2); d.rounded_rectangle((x - 10, y, x + 30, y + 14), 7, fill=c, outline=(60, 40, 30), width=2)
+    elif n == 'cap_planted':
+        d = ImageDraw.Draw(fr); x, y = p['x'], p['y']; r = p['h']
+        for k in range(14):
+            a = k / 14 * math.pi * 2; lx, ly = x + 1.6 * r * math.cos(a), y + 0.35 * r * math.sin(a)
+            d.ellipse((lx - 26, ly - 14 - 30, lx + 26, ly + 14 - 30), fill=(70, 160, 70), outline=(40, 110, 40), width=2)
+        sw = 4 * math.sin(lt * 2)
+        d.pieslice((x - r, y - r - 20 + sw, x + r, y + r - 20 + sw), 180, 360, fill=(40, 160, 70), outline=(20, 100, 40), width=4)
+        d.ellipse((x - 10, y - r - 30 + sw, x + 10, y - r - 10 + sw), fill=(30, 130, 60))
+        d.rounded_rectangle((x - r * 0.2, y - 24 + sw, x + r * 1.5, y - 8 + sw), 6, fill=(30, 140, 60))
+        sparkles(fr, lt, x, y - r, 6, r * 1.6, 9, (255, 255, 200))
+    elif n == 'pencil_cup':
+        d = ImageDraw.Draw(fr); x, y, h = p['x'], p['y'], p['h']
+        for k in range(7):
+            xx = x - h * 0.3 + k * h * 0.1; tilt = (k - 3) * 6
+            d.line((xx, y - h * 0.4, xx + tilt, y - h * 1.15), fill=(40, 90, 210), width=14)
+            d.polygon([(xx + tilt - 7, y - h * 1.15), (xx + tilt + 7, y - h * 1.15), (xx + tilt * 1.08, y - h * 1.3)], fill=(240, 210, 160))
+    elif n == 'pencil_cup_front':
+        d = ImageDraw.Draw(fr); x, y, h = p['x'], p['y'], p['h']
+        d.rounded_rectangle((x - h * 0.4, y - h * 0.6, x + h * 0.4, y), 12, fill=(230, 120, 60), outline=(150, 70, 30), width=4)
+        d.line((x - h * 0.4, y - h * 0.5, x + h * 0.4, y - h * 0.5), fill=(150, 70, 30), width=3)
+    elif n == 'bread':
+        d = ImageDraw.Draw(fr); x, y = p['x'], p['y']
+        d.ellipse((x - 46, y - 30, x + 46, y + 12), fill=(215, 150, 70), outline=(150, 95, 40), width=3)
+        for k in range(3): d.arc((x - 30 + k * 20, y - 26, x - 14 + k * 20, y - 2), 200, 340, fill=(240, 200, 140), width=3)
+    elif n == 'kite':
+        if 'from' in p and lt < mt(p['from'], s): return
+        if 'until' in p and lt >= mt(p['until'], s): return
+        x, y, rot, air = kite_state(p, s, lt); h = p['h']
+        im = sized(p['c'], h)
+        anc = None
+        for f in fx:
+            if f[0] == 'anchor':
+                a = actor_at(s, lt, f[1])
+                if a: anc = (a[0] + (-1 if a[3] else 1) * a[2] * 0.22, a[1] - a[2] * 0.52)
+        if anc and air:
+            d = ImageDraw.Draw(fr); kx, ky = x, y - h * 0.3
+            pts = [(lerp(anc[0], kx, u), lerp(anc[1], ky, u) + 40 * math.sin(math.pi * u)) for u in [i / 12 for i in range(13)]]
+            d.line(pts, fill=(250, 250, 240), width=3)
+        paste(fr, im, x, y, rot=rot, shad=not air)
+    elif n == 'sky_kites':
+        d = ImageDraw.Draw(fr); f = f_('rise'); g = 1.0
+        if f: g = eio(clamp((lt - mt(f[1], s)) / f[2])) if lt > mt(f[1], s) else 0
+        palettes = [[(230, 60, 60), (250, 200, 40)], [(60, 120, 220), (250, 250, 250)], [(80, 180, 90), (250, 140, 40)], [(170, 80, 200), (255, 210, 230)], [(250, 130, 40), (60, 180, 200)]]
+        for k in range(p.get('q', 5)):
+            bx = 180 + k * 230 + 30 * math.sin(lt * 0.7 + k); by = lerp(720, 110 + 60 * (k % 3), g) + 14 * math.sin(lt * 1.3 + k * 2)
+            r = 34 - 4 * (k % 3)
+            d.line([(bx, by + r), (bx - 160 - k * 20, 760)], fill=(240, 240, 230), width=2)
+            for j in range(4): d.ellipse((bx - 5 + 8 * math.sin(lt * 3 + j + k), by + r + 14 + j * 16, bx + 5 + 8 * math.sin(lt * 3 + j + k), by + r + 22 + j * 16), fill=palettes[k % 5][0])
+            kite_diamond(d, bx, by, r, palettes[k % 5])
+    elif n == 'hay':
+        sy = 1.0; f = f_('poof')
+        if f:
+            q = (lt - mt(f[1], s)) / 0.5
+            if 0 <= q <= 1: sy = 1 - 0.25 * math.sin(math.pi * q)
+        paste(fr, sized('hay', p['h']), p['x'], p['y'], 1 + (1 - sy) * 0.5, sy, shad=False)
+        if f:
+            q = (lt - mt(f[1], s)) / 1.2
+            if 0 <= q <= 1:
+                d = ImageDraw.Draw(fr)
+                for k in range(26):
+                    a = -math.pi * (k / 25); r = 260 * q
+                    sx_, sy_ = p['x'] + r * math.cos(a) * 1.4, p['y'] - p['h'] * 0.6 + r * math.sin(a) + 300 * q * q
+                    d.line((sx_, sy_, sx_ + 14 * math.cos(k), sy_ + 14 * math.sin(k)), fill=(225, 185, 90), width=3)
+    elif n == 'golden_kite_leaf':
+        f = f_('leaf_grow'); sc = 1.0
+        if f: m = mt(f[1], s); sc = eob((lt - m) / f[2]) if lt > m else 0
+        if sc > 0.02:
+            glow(fr, p['x'], p['y'], p['h'] * (0.9 + 0.1 * math.sin(lt * 3)) * sc, a=120)
+            paste(fr, sized('golden_leaf', p['h']), p['x'], p['y'] + p['h'] * sc / 2, sc, sc, 8 * math.sin(lt * 1.5), shad=False)
+            if sc > 0.3:
+                b = ImageEnhance.Brightness(sized('kite_pretty', int(p['h'] * 0.42 * sc))).enhance(1.2)
+                paste(fr, b, p['x'], p['y'] + p['h'] * sc * 0.25, rot=6 * math.sin(lt * 2), shad=False)
+            sparkles(fr, lt, p['x'], p['y'], 18, p['h'] * 1.1 * sc, 7)
+    elif n == 'thermo':
+        if 'from' in p and lt < mt(p['from'], s): return
+        if 'until' in p and lt >= mt(p['until'], s): return
+        g = Image.new('RGBA', (40, 170), (0, 0, 0, 0)); d = ImageDraw.Draw(g)
+        d.rounded_rectangle((12, 0, 28, 140), 8, fill=(250, 250, 255), outline=(120, 120, 140), width=3)
+        lv = 60 + 40 * (0.5 + 0.5 * math.sin(lt * 3)); d.rectangle((17, 140 - lv, 23, 140), fill=(230, 40, 40))
+        d.ellipse((4, 128, 36, 166), fill=(230, 40, 40), outline=(150, 20, 20), width=3)
+        paste(fr, g, p['x'], p['y'], rot=p.get('rot', 60), shad=False)
+    elif n == 'balloons':
+        if 'from' in p and lt < mt(p['from'], s): return
+        d = ImageDraw.Draw(fr); cols = [(230, 60, 60), (250, 200, 40), (60, 140, 230), (90, 190, 100), (200, 90, 210)]
+        for k in range(p.get('q', 5)):
+            bx = p['x'] + (k - 2) * 46 + 10 * math.sin(lt * 1.3 + k); by = p['y'] - 60 * (k % 2) - 20 * math.sin(lt * 1.7 + k * 2)
+            d.line([(bx, by + 40), (p['x'], p['y'] + 230)], fill=(240, 240, 240), width=2)
+            d.ellipse((bx - 32, by - 40, bx + 32, by + 40), fill=cols[k % 5], outline=tuple(int(c * 0.7) for c in cols[k % 5]), width=3)
+            d.ellipse((bx - 18, by - 28, bx - 6, by - 12), fill=(255, 255, 255, 180))
+    elif n == 'bunting':
+        if 'from' in p and lt < mt(p['from'], s): return
+        d = ImageDraw.Draw(fr); cols = [(230, 60, 60), (250, 200, 40), (60, 140, 230), (90, 190, 100), (240, 130, 40)]
+        pts = [(x_, p['y'] + 60 * math.sin(math.pi * x_ / W)) for x_ in range(0, W + 1, 64)]
+        d.line(pts, fill=(250, 245, 230), width=3)
+        for k, (x_, y_) in enumerate(pts[:-1]):
+            sw = 4 * math.sin(lt * 3 + k); d.polygon([(x_ + 6, y_), (x_ + 58, y_ + 2), (x_ + 32 + sw, y_ + 50)], fill=cols[k % 5])
+    elif n == 'cake':
+        if 'from' in p and lt < mt(p['from'], s): return
+        d = ImageDraw.Draw(fr); x, y, w = p['x'], p['y'], p['h']
+        d.rectangle((x - w * 0.12, y - w * 0.25, x + w * 0.12, y), fill=(150, 100, 60))
+        d.ellipse((x - w * 0.6, y - w * 0.32, x + w * 0.6, y - w * 0.18), fill=(190, 130, 80), outline=(120, 80, 40), width=3)
+        d.rectangle((x - w * 0.45, y - w * 0.75, x + w * 0.45, y - w * 0.27), fill=(250, 240, 245))
+        d.ellipse((x - w * 0.45, y - w * 0.36, x + w * 0.45, y - w * 0.2), fill=(250, 240, 245))
+        d.ellipse((x - w * 0.45, y - w * 0.84, x + w * 0.45, y - w * 0.66), fill=(255, 190, 210), outline=(220, 140, 170), width=3)
+        for k in range(14):
+            d.ellipse((x - w * 0.4 + k * w * 0.06, y - w * 0.78 + 6 * math.sin(k * 2.3), x - w * 0.4 + k * w * 0.06 + 8, y - w * 0.78 + 6 * math.sin(k * 2.3) + 8), fill=[(230, 60, 60), (60, 140, 230), (90, 190, 100), (250, 200, 40)][k % 4])
+        for k in range(3):
+            cx = x + (k - 1) * w * 0.2; d.rectangle((cx - 5, y - w * 1.0, cx + 5, y - w * 0.76), fill=(150, 200, 255))
+            fl = 1 + 0.15 * math.sin(lt * 15 + k); d.ellipse((cx - 7 * fl, y - w * 1.0 - 24 * fl, cx + 7 * fl, y - w * 1.0 + 2), fill=(255, 200, 60))
+    elif n == 'gift':
+        if 'from' in p and lt < mt(p['from'], s): return
+        paste(fr, sized('gift', p['h']), p['x'], p['y'], shad=True)
+    elif n == 'confetti':
+        m = mt(p.get('at', 0), s); q = lt - m
+        if q < 0 or q > 4: return
+        d = ImageDraw.Draw(fr); cols = [(230, 60, 60), (250, 200, 40), (60, 140, 230), (90, 190, 100), (200, 90, 210)]
+        for k in range(90):
+            x0 = (k * 97) % W; vx = ((k * 37) % 21 - 10) * 8
+            xx = x0 + vx * q + 20 * math.sin(q * 4 + k); yy = -30 + (60 + (k * 53) % 140) * q + 20 * q * q
+            d.rectangle((xx, yy, xx + 10, yy + 6), fill=cols[k % 5])
+    elif n == 'bubble':
+        if 'from' in p and lt < mt(p['from'], s): return
+        if 'until' in p and lt >= mt(p['until'], s): return
+        d = ImageDraw.Draw(fr); x, y = p['x'], p['y']
+        d.rounded_rectangle((x - 70, y - 50, x + 70, y + 20), 26, fill=(255, 255, 255), outline=(80, 80, 90), width=3)
+        d.polygon([(x - 20, y + 18), (x + p.get('tail', -40), y + 55), (x + 10, y + 18)], fill=(255, 255, 255))
+        text(fr, p.get('t', 'حفلة!'), x, y - 15, FT, 30, (200, 50, 50), 2, (255, 255, 255))
+    elif n == 'golden_gift_leaf':
+        f = f_('leaf_grow'); sc = 1.0
+        if f: m = mt(f[1], s); sc = eob((lt - m) / f[2]) if lt > m else 0
+        if sc > 0.02:
+            glow(fr, p['x'], p['y'], p['h'] * (0.9 + 0.1 * math.sin(lt * 3)) * sc, a=120)
+            paste(fr, sized('golden_leaf', p['h']), p['x'], p['y'] + p['h'] * sc / 2, sc, sc, 8 * math.sin(lt * 1.5), shad=False)
+            if sc > 0.3:
+                b = ImageEnhance.Brightness(sized('gift', int(p['h'] * 0.32 * sc))).enhance(1.2)
+                paste(fr, b, p['x'], p['y'] + p['h'] * sc * 0.22, rot=6 * math.sin(lt * 2), shad=False)
+            sparkles(fr, lt, p['x'], p['y'], 18, p['h'] * 1.1 * sc, 7)
+    elif n == 'golden_gear_leaf':
+        f = f_('leaf_grow'); sc = 1.0
+        if f: m = mt(f[1], s); sc = eob((lt - m) / f[2]) if lt > m else 0
+        if sc > 0.02:
+            glow(fr, p['x'], p['y'], p['h'] * (0.9 + 0.1 * math.sin(lt * 3)) * sc, a=120)
+            paste(fr, sized('golden_leaf', p['h']), p['x'], p['y'] + p['h'] * sc / 2, sc, sc, 8 * math.sin(lt * 1.5), shad=False)
+            if sc > 0.3:
+                b = ImageEnhance.Brightness(sized('gear', int(p['h'] * 0.3 * sc))).enhance(1.3)
+                paste(fr, b, p['x'], p['y'] + p['h'] * sc * 0.2, rot=lt * 30, shad=False)
+            sparkles(fr, lt, p['x'], p['y'], 18, p['h'] * 1.1 * sc, 7)
+    elif n == 'wall':
+        g = Image.new('RGBA', (420, 270), (0, 0, 0, 0)); d = ImageDraw.Draw(g)
+        for yy in range(270): c = int(196 - yy * 0.25); d.line((10, yy + 20, 410, yy + 20), fill=(c, int(c * 0.82), int(c * 0.8), 255))
+        d.rounded_rectangle((0, 0, 419, 30), 8, fill=(150, 112, 92)); d.line((0, 30, 419, 30), fill=(110, 80, 66), width=4)
+        for k in range(1, 4): d.line((k * 105, 40, k * 105 - 20, 270), fill=(170, 140, 130, 120), width=2)
+        fr.alpha_composite(g, (725, 456))
+    elif n == 'awning':
+        im = stripes(380, 130); paste(fr, im, p['x'], p['y'] + 65, rot=2 * math.sin(lt * 2), shad=False)
+    elif n == 'awning_stall':
+        im = stripes(300, 110); paste(fr, im, p['x'], p['y'] - 260, shad=False)
+    elif n == 'pies':
+        if p.get('tray'):
+            d = ImageDraw.Draw(fr); d.rounded_rectangle((p['x'] - 110, p['y'] + 30, p['x'] + 110, p['y'] + 46), 6, fill=(90, 90, 100))
+            for k in range(5): fr.alpha_composite(pie_img(20), (int(p['x'] - 100 + k * 42), int(p['y'] - 8)))
+        else:
+            f = f_('pies_grow'); q = clamp((lt - mt(f[1], s)) / f[2]) if f else 1
+            nn = int(47 * q)
+            for k in range(nn):
+                r, c = divmod(k, 12)
+                fr.alpha_composite(pie_img(22, k % 3), (int(120 + c * 90 + (r % 2) * 40), int(560 + r * 34)))
+    elif n == 'chalk_line':
+        d = ImageDraw.Draw(fr)
+        for k in range(14): d.line((700 + k * 42, 640, 724 + k * 42, 640), fill=(245, 245, 235), width=5)
+    elif n == 'lanterns':
+        d = ImageDraw.Draw(fr); d.line((0, 120, W, 160), fill=(70, 50, 40), width=3)
+        for k in range(11):
+            x = 60 + k * 118; y = 120 + 40 * x / W + 20
+            glow(fr, x, y + 18, 34, (255, 190, 90), 120); d.rounded_rectangle((x - 14, y, x + 14, y + 38), 8, fill=((240, 120, 60), (250, 200, 80), (120, 200, 160))[k % 3])
+    elif n == 'table':
+        d = ImageDraw.Draw(fr); d.rounded_rectangle((60, 600, 1220, 640), 8, fill=(150, 95, 55)); d.rectangle((60, 640, 1220, 720), fill=(120, 75, 40))
+        for k in range(22): fr.alpha_composite(pie_img(18, k % 3), (int(80 + k * 52), 568))
+    elif n == 'window_dough':
+        q = clamp(lt / 3); x0, y0, x1, y1 = 390, 90, 890, 600
+        g = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(g)
+        d.rectangle((x0, y0, x1, y1), fill=(150, 190, 215, 255))
+        for k in range(6): d.line((x0 + 40 + k * 90, y0, x0 + k * 90 - 40, y1), fill=(200, 225, 240, 255), width=14)
+        hb = int(380 + 520 * eio(q) + 12 * math.sin(lt * 3))
+        ball = sized('dough_ball', hb); bx = int(W / 2 - ball.width * (1 + 0.1 * q) / 2)
+        ball = ball.resize((int(ball.width * (1 + 0.1 * q)), int(ball.height * (1 - 0.06 * q))))
+        g.alpha_composite(ball, (bx, int(H / 2 - ball.height / 2 + 30)))
+        m = Image.new('L', (W, H), 0); ImageDraw.Draw(m).rectangle((x0, y0, x1, y1), fill=255)
+        g.putalpha(ImageChops.multiply(g.getchannel('A'), m))
+        d = ImageDraw.Draw(g); wood = (120, 72, 40, 255)
+        d.rectangle((x0 - 30, y0 - 30, x1 + 30, y1 + 30), outline=wood, width=34)
+        d.line((W / 2, y0, W / 2, y1), fill=wood, width=18); d.line((x0, (y0 + y1) / 2, x1, (y0 + y1) / 2), fill=wood, width=18)
+        d.rectangle((x0 - 60, y1 + 30, x1 + 60, y1 + 58), fill=(100, 60, 34, 255))
+        for k in range(3): d.line((x0 + 30 + k * 160, y0 + 30, x0 + 110 + k * 160, y0 + 110), fill=(255, 255, 255, 120), width=6)
+        fr.alpha_composite(g)
+    elif n == 'flowers':
+        d = ImageDraw.Draw(fr)
+        for k in range(40):
+            ph = (lt * 0.5 + k * 0.137) % 1; x = (k * 157) % W; y = -20 + (H + 40) * ph
+            c = ((240, 90, 120), (255, 210, 60), (250, 250, 250), (180, 120, 230))[k % 4]
+            d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=c + (230,)); d.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(255, 230, 80))
+    elif n == 'ticker':
+        d = ImageDraw.Draw(fr); d.rectangle((0, 620, W, 690), fill=(200, 25, 35)); d.rectangle((0, 620, 200, 690), fill=(255, 210, 40))
+        text(fr, 'عاجل!', 100, 655, FT, 44, (200, 25, 35), 3, (255, 255, 255))
+        msg = 'العجين يبتلع الساحة!   •   من الفرن إلى الحارة!   •   كبيييير!   •   '
+        im = text_img(msg, FB, 34, (255, 255, 255), 2, (90, 0, 0)); off = int(lt * 160) % im.width
+        for k in range(-1, 3):
+            xx = 210 + k * im.width + off
+            if xx < W and xx + im.width > 200: fr.alpha_composite(im, (int(xx), 635))
+        d.rectangle((0, 620, 200, 690), fill=(255, 210, 40)); text(fr, 'عاجل!', 100, 655, FT, 44, (200, 25, 35), 3, (255, 255, 255))
+
+# ---------- cards ----------
+def title_card(lt):
+    fr = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(fr)
+    for y in range(H):
+        c = int(40 + 50 * y / H); d.line((0, y, W, y), fill=(c + 60, c // 2 + 20, c + 90))
+    b = bg('tree').filter(ImageFilter.GaussianBlur(6)).convert('RGBA'); b.putalpha(110); fr.alpha_composite(b)
+    sparkles(fr, lt, W / 2, 250, 30, 520, 2)
+    names = [('lulu', 360, 300), ('filfoul', 560, 320), ('bunduq', 740, 240), ('zaq', 900, 150)]
+    for k, (n, x, h) in enumerate(names):
+        q = clamp((lt - 1.0 - k * 0.5) / 0.6)
+        if q > 0: paste(fr, sized(n, h), x, 700 + 200 * (1 - eob(q)), 1, 1 + 0.02 * math.sin(lt * 3 + k))
+    q = clamp((lt - 0.2) / 0.9)
+    text(fr, 'فلفول والعالم العجيب', W / 2, 150, FT, 108, (255, 214, 60), 9, (120, 30, 20), scale=eob(q))
+    q = clamp((lt - 9.0) / 0.8)
+    if q > 0:
+        d.rounded_rectangle((W / 2 - 400, 240, W / 2 + 400, 316), 38, fill=(255, 255, 255, int(230 * q)))
+        text(fr, 'الحلقة ٦ — «سرّ الجدة نعناعة»', W / 2, 278, FT, 50, (190, 40, 40), 3, (255, 255, 255), alpha=q)
+    return fr
+
+def end_card(lt):
+    fr = Image.new('RGBA', (W, H), (40, 20, 50, 255))
+    b = bg('tree').filter(ImageFilter.GaussianBlur(8)).convert('RGBA'); b.putalpha(120); fr.alpha_composite(b)
+    sparkles(fr, lt, W / 2, 360, 24, 480, 5)
+    text(fr, '— نهاية الحلقة ٦ —', W / 2, 230, FT, 80, (255, 214, 60), 7, (110, 30, 20), scale=eob(lt / 0.8))
+    text(fr, 'كل مغامرة تعلّمنا شيئاً... وكل خطأ وراءه حكاية!', W / 2, 360, FB, 40, (255, 255, 255), 4, (60, 20, 50), alpha=clamp((lt - 0.8) / 0.8))
+    text(fr, 'قريباً: الحلقة ٧', W / 2, 470, FT, 46, (150, 230, 160), 4, (20, 60, 30), alpha=clamp((lt - 2.0) / 0.8))
+    text(fr, E.NOTE, W / 2, 660, FB, 24, (230, 220, 230), 2, (40, 20, 40), alpha=clamp((lt - 2.5) / 0.8))
+    return fr
+
+# ---------- subtitles ----------
+def wrap(s, f, maxw):
+    words = s.split(); rows = []; cur = ''
+    for w_ in words:
+        t = (cur + ' ' + w_).strip()
+        if f.getlength(t, direction='rtl', language='ar') > maxw and cur: rows.append(cur); cur = w_
+        else: cur = t
+    rows.append(cur); return rows
+
+@functools.lru_cache(128)
+def sub_img(i):
+    ln = E.LINES[i]; who = E.VO[i]['char'] if i not in E.CHORUS else 'all'
+    label = 'الجميع' if i in E.CHORUS else E.NAMES[who]
+    f = font(FB, 34); rows = wrap(ln['txt'], f, 1000)
+    im = Image.new('RGBA', (W, 62 + 48 * len(rows)), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    col = E.COLORS.get(who, (200, 120, 20))
+    lab = text_img(label, FT, 28, (255, 255, 255), 3, col)
+    d.rounded_rectangle((W / 2 - lab.width / 2 - 14, 2, W / 2 + lab.width / 2 + 14, 44), 20, fill=col + (255,))
+    im.alpha_composite(lab, (int(W / 2 - lab.width / 2), 4))
+    for r, s in enumerate(rows):
+        t = text_img(s, FB, 34, (255, 255, 255), 4, (25, 15, 30)); im.alpha_composite(t, (int(W / 2 - t.width / 2), 50 + r * 48))
+    return im
+
+def subtitles(fr, s, lt):
+    for a0, a1, who, i in s['spk']:
+        if a0 - 0.05 <= lt <= a1 + 0.25:
+            im = sub_img(i); al = clamp((lt - a0 + 0.05) / 0.15) * clamp((a1 + 0.25 - lt) / 0.2)
+            if al < 1: im = im.copy(); im.putalpha(Image.eval(im.getchannel('A'), lambda a: int(a * al)))
+            fr.alpha_composite(im, (0, H - im.height - 14)); return
+
+def song(fr, s, lt):
+    m = s['marks'].get('song')
+    if m is None or lt < m: return
+    k = int((lt - m) / 3.2)
+    if k < len(E.SONG):
+        q = clamp((lt - m - k * 3.2) / 0.3)
+        d = ImageDraw.Draw(fr); d.rounded_rectangle((W / 2 - 360, 40, W / 2 + 360, 118), 36, fill=(255, 250, 235, 220))
+        text(fr, E.SONG[k], W / 2, 79, FT, 48, (190, 60, 40), 2, (255, 255, 255), scale=0.7 + 0.3 * eob(q))
+
+# ---------- camera & grading ----------
+def camera(img, s, lt):
+    z0, z1 = s.get('zoom', (1.0, 1.04)); p = eio(lt / max(0.1, s['dur']))
+    z = lerp(z0, z1, p); px, py = s.get('pan', (0, 0)); cx = W / 2 + px * p; cy = H / 2 + py * p
+    # gentle push toward whoever is speaking
+    for a0, a1, who, i in s['spk']:
+        if a0 - 0.3 <= lt <= a1 + 0.3 and len(s['actors']) > 1:
+            for a in s['actors']:
+                if a['n'] == who:
+                    q = clamp((lt - a0 + 0.3) / 0.6) * clamp((a1 + 0.3 - lt) / 0.6)
+                    cx += (a['x'] - cx) * 0.18 * eio(q); z *= 1 + 0.05 * eio(q)
+    w, h = W / z, H / z
+    cx = clamp(cx, w / 2, W - w / 2); cy = clamp(cy, h / 2, H - h / 2)
+    return img.resize((W, H), Image.BILINEAR, box=(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2))
+
+def grade(img, tint):
+    if tint == 'soft': img = ImageEnhance.Color(img).enhance(0.65); img = Image.blend(img, Image.new('RGB', img.size, (90, 110, 160)), 0.12)
+    elif tint == 'dusk': img = Image.blend(img, Image.new('RGB', img.size, (255, 140, 60)), 0.18); img = ImageEnhance.Brightness(img).enhance(0.88)
+    elif tint == 'sunset': img = Image.blend(img, Image.new('RGB', img.size, (255, 120, 140)), 0.16)
+    return img
+
+def shot_at(t):
+    for s in SH:
+        if s['t0'] <= t < s['t0'] + s['dur']: return s
+    return SH[-1]
+
+def frame(t):
+    s = shot_at(t); lt = t - s['t0']
+    if s['bg'] == 'title': fr = title_card(lt).convert('RGB')
+    elif s['bg'] == 'end': fr = end_card(lt).convert('RGB')
+    else:
+        fr = bg(s['bg']).convert('RGBA')
+        for p in s['props']: draw_prop(fr, p, s, lt, False)
+        for a in sorted(s['actors'], key=lambda a: a['y']): draw_actor(fr, a, s, lt)
+        for p in s['props']: draw_prop(fr, p, s, lt, True)
+        fr = camera(fr.convert('RGB'), s, lt); fr = grade(fr, s.get('tint'))
+        fr = fr.convert('RGBA'); subtitles(fr, s, lt); song(fr, s, lt); fr = fr.convert('RGB')
+    # dip to black between scenes
+    prev = SH[s['k'] - 1] if s['k'] else None; nxt = SH[s['k'] + 1] if s['k'] + 1 < len(SH) else None
+    fade = 1.0
+    if prev is None or prev['sc'] != s['sc']: fade = min(fade, clamp(lt / 0.35))
+    if nxt is None or nxt['sc'] != s['sc']: fade = min(fade, clamp((s['dur'] - lt) / 0.35))
+    if fade < 1: fr = ImageEnhance.Brightness(fr).enhance(fade)
+    return fr
+
+def render_range(args):
+    a, b = args
+    return b''.join(frame(i / FPS).tobytes() for i in range(a, b))
+
+if __name__ == '__main__':
+    out = sys.argv[1]
+    if out.endswith('.png'):
+        ts = [float(x) for x in sys.argv[2:]]; ims = [frame(t).resize((640, 360)) for t in ts]
+        cols = 3; rows = (len(ims) + cols - 1) // cols
+        sheet = Image.new('RGB', (640 * cols, 360 * rows), (0, 0, 0))
+        for k, im in enumerate(ims): sheet.paste(im, ((k % cols) * 640, (k // cols) * 360))
+        sheet.save(out); print(out); sys.exit()
+    n = int(TOTAL * FPS); step = 48
+    chunks = [(i, min(n, i + step)) for i in range(0, n, step)]
+    ff = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS),
+                           '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', out], stdin=subprocess.PIPE)
+    with Pool(4) as pool:
+        for k, buf in enumerate(pool.imap(render_range, chunks)):
+            ff.stdin.write(buf)
+            if k % 25 == 0: print(f'{chunks[k][1] / FPS:7.1f}/{TOTAL:.1f}s', flush=True)
+    ff.stdin.close(); ff.wait(); print('done', out)
