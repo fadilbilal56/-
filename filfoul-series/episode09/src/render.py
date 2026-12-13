@@ -1086,7 +1086,7 @@ def song(fr, s, lt):
 # ---------- camera & grading ----------
 def camera(img, s, lt):
     z0, z1 = s.get('zoom', (1.0, 1.04)); p = eio(lt / max(0.1, s['dur']))
-    z = lerp(z0, z1, p); px, py = s.get('pan', (0, 0)); cx = W / 2 + px * p; cy = H / 2 + py * p
+    z = lerp(z0, z1, p); px, py = s.get('pan', (0, 0)); c0 = s.get('center', (W / 2, H / 2)); cx = c0[0] + px * p; cy = c0[1] + py * p
     # gentle push toward whoever is speaking
     for a0, a1, who, i in s['spk']:
         if a0 - 0.3 <= lt <= a1 + 0.3 and len(s['actors']) > 1:
