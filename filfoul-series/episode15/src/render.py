@@ -1438,7 +1438,8 @@ def draw_prop(fr, p, s, lt, front):
             q = clamp(q); x = lerp(f[3], f[4], q); y = f[5] + 30 * math.sin(lt * 3)
         fl = abs(math.sin(lt * 14)); d = ImageDraw.Draw(fr); r = p['h']
         for sg in (-1, 1):
-            d.ellipse((x + sg * r * fl * 0.1 - r * 0.6 * fl + (sg * r * 0.5 * fl), y - r * 0.7, x + sg * r * 0.1 + r * 0.6 * fl + (sg * r * 0.5 * fl), y + r * 0.1), fill=(255, 160, 40), outline=(120, 60, 20), width=2)
+            cx = x + sg * r * 0.45 * (0.3 + fl); hw = r * 0.5 * (0.3 + fl)
+            d.ellipse((cx - hw, y - r * 0.7, cx + hw, y + r * 0.1), fill=(255, 160, 40), outline=(120, 60, 20), width=2)
         d.ellipse((x - 5, y - r * 0.6, x + 5, y + r * 0.2), fill=(60, 40, 30))
     elif n == 'trough':
         x, y, h = p['x'], p['y'], p['h']; d = ImageDraw.Draw(fr); w = h * 2.2; k_ = 0.0
