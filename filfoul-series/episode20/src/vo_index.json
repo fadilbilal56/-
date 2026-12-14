@@ -1,0 +1,202 @@
+{
+ "0": {
+  "char": "kaka",
+  "file": "L00_kaka.wav",
+  "dur": 4.522
+ },
+ "1": {
+  "char": "bunduq",
+  "file": "L01_bunduq.wav",
+  "dur": 3.226
+ },
+ "2": {
+  "char": "lulu",
+  "file": "L02_lulu.wav",
+  "dur": 2.22
+ },
+ "3": {
+  "char": "bunduq",
+  "file": "L03_bunduq.wav",
+  "dur": 0.84
+ },
+ "4": {
+  "char": "filfoul",
+  "file": "L04_filfoul.wav",
+  "dur": 2.603
+ },
+ "5": {
+  "char": "bunduq",
+  "file": "L05_bunduq.wav",
+  "dur": 4.405
+ },
+ "6": {
+  "char": "zaq",
+  "file": "L06_zaq.wav",
+  "dur": 3.82
+ },
+ "7": {
+  "char": "lulu",
+  "file": "L07_lulu.wav",
+  "dur": 2.081
+ },
+ "8": {
+  "char": "bunduq",
+  "file": "L08_bunduq.wav",
+  "dur": 2.691
+ },
+ "9": {
+  "char": "filfoul",
+  "file": "L09_filfoul.wav",
+  "dur": 1.669
+ },
+ "10": {
+  "char": "bunduq",
+  "file": "L10_bunduq.wav",
+  "dur": 3.297
+ },
+ "11": {
+  "char": "nanaa",
+  "file": "L11_nanaa.wav",
+  "dur": 1.911
+ },
+ "12": {
+  "char": "bunduq",
+  "file": "L12_bunduq.wav",
+  "dur": 2.75
+ },
+ "13": {
+  "char": "zaq",
+  "file": "L13_zaq.wav",
+  "dur": 4.157
+ },
+ "14": {
+  "char": "bunduq",
+  "file": "L14_bunduq.wav",
+  "dur": 2.908
+ },
+ "15": {
+  "char": "kaka",
+  "file": "L15_kaka.wav",
+  "dur": 3.228
+ },
+ "16": {
+  "char": "bunduq",
+  "file": "L16_bunduq.wav",
+  "dur": 2.772
+ },
+ "17": {
+  "char": "bunduq",
+  "file": "L17_bunduq.wav",
+  "dur": 2.948
+ },
+ "18": {
+  "char": "zaq",
+  "file": "L18_zaq.wav",
+  "dur": 3.236
+ },
+ "19": {
+  "char": "filfoul",
+  "file": "L19_filfoul.wav",
+  "dur": 2.896
+ },
+ "20": {
+  "char": "bunduq",
+  "file": "L20_bunduq.wav",
+  "dur": 3.759
+ },
+ "21": {
+  "char": "lulu",
+  "file": "L21_lulu.wav",
+  "dur": 2.542
+ },
+ "22": {
+  "char": "bunduq",
+  "file": "L22_bunduq.wav",
+  "dur": 2.637
+ },
+ "23": {
+  "char": "filfoul",
+  "file": "L23_filfoul.wav",
+  "dur": 1.531
+ },
+ "24": {
+  "char": "bunduq",
+  "file": "L24_bunduq.wav",
+  "dur": 1.564
+ },
+ "25": {
+  "char": "zaq",
+  "file": "L25_zaq.wav",
+  "dur": 5.429
+ },
+ "26": {
+  "char": "bunduq",
+  "file": "L26_bunduq.wav",
+  "dur": 1.573
+ },
+ "27": {
+  "char": "bunduq",
+  "file": "L27_bunduq.wav",
+  "dur": 2.896
+ },
+ "28": {
+  "char": "bunduq",
+  "file": "L28_bunduq.wav",
+  "dur": 4.205
+ },
+ "29": {
+  "char": "bunduq",
+  "file": "L29_bunduq.wav",
+  "dur": 2.233
+ },
+ "30": {
+  "char": "filfoul",
+  "file": "L30_filfoul.wav",
+  "dur": 1.646
+ },
+ "31": {
+  "char": "bunduq",
+  "file": "L31_bunduq.wav",
+  "dur": 2.418
+ },
+ "32": {
+  "char": "nanaa",
+  "file": "L32_nanaa.wav",
+  "dur": 2.646
+ },
+ "33": {
+  "char": "kaka",
+  "file": "L33_kaka.wav",
+  "dur": 3.951
+ },
+ "34": {
+  "char": "bunduq",
+  "file": "L34_bunduq.wav",
+  "dur": 3.175
+ },
+ "35": {
+  "char": "zaq",
+  "file": "L35_zaq.wav",
+  "dur": 3.818
+ },
+ "36": {
+  "char": "nanaa",
+  "file": "L36_nanaa.wav",
+  "dur": 1.397
+ },
+ "37": {
+  "char": "bunduq",
+  "file": "L37_bunduq.wav",
+  "dur": 2.719
+ },
+ "38": {
+  "char": "lulu",
+  "file": "L38_lulu.wav",
+  "dur": 3.137
+ },
+ "39": {
+  "char": "filfoul",
+  "file": "L39_filfoul.wav",
+  "dur": 3.766
+ }
+}
