@@ -1,0 +1,4 @@
+build/
+__pycache__/
+assets/vo/
+*.mp4
